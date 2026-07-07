@@ -1,0 +1,65 @@
+"""
+Entry point FastAPI — MeetMind AI.
+Menggabungkan auth, RBAC, audit, dashboard, dan service MeetMind.
+"""
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.core.config import settings
+from app.core.database import Base, SessionLocal, engine
+from app.core.security import hash_password
+from app.models.user import User, UserRole
+
+# Import model agar terdaftar di metadata sebelum create_all
+from app.models import audit, record, user, chat  # noqa: F401
+from app.routers import admin, apps, auth, records, chat as chat_router
+
+
+def init_db() -> None:
+    """Buat tabel & bootstrap akun admin default bila belum ada."""
+    Base.metadata.create_all(bind=engine)
+    db = SessionLocal()
+    try:
+        admin_exists = db.query(User).filter(User.email == settings.ADMIN_EMAIL).first()
+        if not admin_exists:
+            db.add(User(
+                email=settings.ADMIN_EMAIL,
+                full_name="Administrator",
+                hashed_password=hash_password(settings.ADMIN_PASSWORD),
+                role=UserRole.admin,
+            ))
+            db.commit()
+    finally:
+        db.close()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    _ = app # un-unused
+    init_db()
+    yield
+
+
+app = FastAPI(title=settings.APP_NAME, lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Semua router di-mount di bawah /api
+app.include_router(auth.router, prefix=settings.API_PREFIX)
+app.include_router(admin.router, prefix=settings.API_PREFIX)
+app.include_router(apps.router, prefix=settings.API_PREFIX)
+app.include_router(records.router, prefix=settings.API_PREFIX)
+app.include_router(chat_router.router, prefix=settings.API_PREFIX)
+
+
+@app.get("/api/health")
+def health():
+    return {"status": "ok", "app": settings.APP_NAME, "env": settings.APP_ENV}

@@ -459,7 +459,7 @@ export default function MeetMind() {
                   </div>
                 )}
 
-                {/* TAB: Chat Q&A dengan Streaming (Mirip ChatGPT) */}
+                {/* TAB: Chat Q&A dengan Streaming (Gaya chat interaktif) */}
                 {tab === "chat" && (
                   <div className="flex flex-col h-[400px]">
                     <div className="flex-1 overflow-y-auto space-y-4 pb-4">

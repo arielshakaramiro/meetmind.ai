@@ -2,7 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["sin1"],
   "services": {
-    "web": { "root": "frontend/" },
+    "web": {
+      "root": "frontend/",
+      "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+    },
     "api": { "root": "backend/", "entrypoint": "app.main:app" }
   },
   "rewrites": [

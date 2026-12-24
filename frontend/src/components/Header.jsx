@@ -21,7 +21,7 @@ function Clock({ email }) {
 
 export default function Header({ email }) {
   return (
-    <div className="hidden items-center justify-between gap-4 border-b sm:flex border-line bg-gradient-to-r from-[#07101d] via-[#08121f] to-[#060d18] px-4 py-4 sm:px-6 lg:px-8">
+    <div className="hidden items-center justify-between gap-4 border-b sm:flex border-line bg-gradient-to-r from-[#07101d]/80 via-[#08121f]/70 to-[#060d18]/80 px-4 py-4 sm:px-6 lg:px-8">
       <div>
         <p className="font-display text-2xl font-bold leading-none tracking-wide text-white sm:text-3xl">MEETMIND.AI</p>
         <p className="mt-1 text-sm text-brand-400">AI-Powered Meeting Assistant</p>

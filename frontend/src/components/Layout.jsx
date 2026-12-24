@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import Brand from "./Brand";
+import Credit from "./Credit";
 import GlyphBackground from "./glyph/GlyphBackground";
 import Icon from "./icons";
 import { locale, tr } from "../lib/i18n";
@@ -92,7 +93,7 @@ export default function Layout() {
           </button>
         </div>
       </aside>
-      <div className="min-w-0 flex-1">
+      <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-white/[.07] bg-ink/75 px-4 backdrop-blur-md sm:px-6 lg:px-8">
           <div className="flex items-center gap-3 md:hidden">
             <button type="button" className="btn-ghost !p-2" aria-label={tr("Open menu", "Buka menu")} aria-expanded={open} aria-controls="menu" onClick={() => setOpen(true)}>
@@ -108,6 +109,7 @@ export default function Layout() {
         <main key={pathname} className="enter p-4 sm:p-6 lg:p-8">
           <Outlet />
         </main>
+        <Credit className="mt-auto px-4 py-5" />
       </div>
     </div>
   );

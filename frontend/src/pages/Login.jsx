@@ -10,6 +10,7 @@ import { Alert } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import LanguageToggle from "../components/LanguageToggle";
 import { tr } from "../lib/i18n";
+import Credit from "../components/Credit";
 
 export default function Login({ mode = "login" }) {
   const isRegister = mode === "register";
@@ -69,8 +70,8 @@ export default function Login({ mode = "login" }) {
         </div>
       </section>
 
-      <section className="flex min-h-screen flex-col justify-center border-white/10 bg-[#060b14]/65 px-6 py-10 backdrop-blur-2xl sm:px-12 lg:border-l">
-        <div className="enter mx-auto w-full max-w-[24rem]">
+      <section className="flex min-h-screen flex-col border-white/10 bg-[#060b14]/65 px-6 py-10 backdrop-blur-2xl sm:px-12 lg:border-l">
+        <div className="enter mx-auto my-auto w-full max-w-[24rem]">
           <div className="flex items-center justify-between gap-4">
             <Brand className="text-2xl" />
             <LanguageToggle />
@@ -122,6 +123,7 @@ export default function Login({ mode = "login" }) {
             <p className="mt-6 text-center text-xs text-slate-500">{tr("Local demo", "Demo lokal")}: admin@example.com / admin123</p>
           )}
         </div>
+        <Credit className="pt-8" />
       </section>
     </main>
   );

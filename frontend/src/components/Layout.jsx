@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import Brand from "./Brand";
+import GlyphBackground from "./glyph/GlyphBackground";
 import Icon from "./icons";
 
 const LINKS = [
@@ -41,6 +42,7 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen md:flex">
+      <GlyphBackground />
       <div
         aria-hidden="true"
         onClick={() => setOpen(false)}

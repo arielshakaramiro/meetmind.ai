@@ -3,6 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import Brand from "../components/Brand";
 import Icon from "../components/icons";
 import MeetingDemo from "../components/MeetingDemo";
+import StarBorder from "../components/reactbits/StarBorder";
+import SmokeBackground from "../components/SmokeBackground";
 import { Alert } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 
@@ -42,16 +44,17 @@ export default function Login({ mode = "login" }) {
   };
 
   return (
-    <main className="min-h-screen lg:grid lg:grid-cols-[1.15fr_1fr]">
+    <main className="min-h-screen overflow-x-clip lg:grid lg:grid-cols-[1.15fr_1fr]">
+      <SmokeBackground />
       <section className="hidden items-center justify-center px-10 py-5 lg:flex xl:px-16">
         <div className="w-full max-w-xl">
           <h2 className="font-display text-5xl font-bold leading-[1.05] text-white">Rapat selesai, tugasnya sudah terbagi.</h2>
-          <p className="mb-5 mt-3 text-slate-400">Ringkasan, keputusan, dan action items dari transkrip atau rekaman.</p>
+          <p className="mb-5 mt-3 text-slate-200">Ringkasan, keputusan, dan action items dari transkrip atau rekaman.</p>
           <MeetingDemo />
         </div>
       </section>
 
-      <section className="flex min-h-screen flex-col justify-center border-white/[.07] bg-[#070d18]/95 px-6 py-10 sm:px-12 lg:border-l">
+      <section className="flex min-h-screen flex-col justify-center border-white/10 bg-[#060b14]/65 px-6 py-10 backdrop-blur-2xl sm:px-12 lg:border-l">
         <div className="enter mx-auto w-full max-w-[24rem]">
           <Brand className="text-2xl" />
           <h1 className="mt-10 font-display text-4xl font-bold text-white">{isRegister ? "Buat akun" : "Selamat datang kembali"}</h1>
@@ -81,11 +84,20 @@ export default function Login({ mode = "login" }) {
                 <Icon name={visible ? "eyeOff" : "eye"} className="h-[18px] w-[18px]" />
               </button>,
             )}
-            <button className="btn-primary group !h-12 w-full !rounded-xl !text-[15px]" disabled={busy}>
+            <StarBorder
+              type="submit"
+              disabled={busy}
+              className="group h-12 w-full !text-[15px] !font-semibold transition active:scale-[.98]"
+              backgroundColor="#1668dc"
+              textColor="#ffffff"
+              color="#e0f0ff"
+              borderColor="rgba(255,255,255,.18)"
+              thickness={1.5}
+            >
               {busy && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />}
               {busy ? "Memproses…" : isRegister ? "Buat akun" : "Masuk"}
               {!busy && <Icon name="arrow" className="h-4 w-4 transition-transform group-hover:translate-x-1" />}
-            </button>
+            </StarBorder>
           </form>
 
           {!isRegister && import.meta.env.DEV && (

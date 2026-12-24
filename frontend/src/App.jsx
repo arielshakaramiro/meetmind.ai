@@ -1,4 +1,3 @@
-import GlyphBackground from "./components/glyph/GlyphBackground";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -12,7 +11,6 @@ import MeetMind from "./pages/MeetMind";
 export default function App() {
   return (
     <AuthProvider>
-      <GlyphBackground />
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login key="login" mode="login" />} />

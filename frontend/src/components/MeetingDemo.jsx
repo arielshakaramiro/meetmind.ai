@@ -42,7 +42,7 @@ export default function MeetingDemo() {
   const found = RESULTS.filter(([after]) => step >= after);
 
   return (
-    <figure className="overflow-hidden rounded-2xl border border-white/10 bg-[#081120]/90 shadow-2xl shadow-black/60 backdrop-blur">
+    <figure className="overflow-hidden rounded-2xl border border-white/10 bg-[#081120]/80 shadow-2xl shadow-black/60 backdrop-blur">
       <figcaption className="flex items-center gap-4 border-b border-white/[.07] px-5 py-3.5">
         <button type="button" className="btn-ghost !rounded-full !p-2" aria-label={paused ? "Putar contoh" : "Jeda contoh"} onClick={() => setPaused(!paused)}>
           <Icon name={paused ? "play" : "pause"} />

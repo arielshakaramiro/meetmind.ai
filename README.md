@@ -1,105 +1,133 @@
+<div align="center">
+
+<img src="frontend/public/favicon.svg" width="64" alt="">
+
 # MeetMind.AI
 
-Ubah transkrip atau rekaman rapat menjadi ringkasan, keputusan, dan action items yang bisa langsung ditindaklanjuti.
+**Turn a meeting transcript or recording into a summary, decisions, and action items.**
 
-![Hasil analisis rapat](docs/screenshots/analisis.png)
+[![CI](https://github.com/arielshakaramiro/meetmind.ai/actions/workflows/ci.yml/badge.svg)](https://github.com/arielshakaramiro/meetmind.ai/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
 
-## Fitur
+[**Live demo**](https://meetmind-ai-ivory.vercel.app) · [Features](#features) · [Quick start](#quick-start) · [Deployment](#deployment)
 
-- Ringkasan, topik, keputusan, action items (PIC, deadline, prioritas), dan suasana rapat
-- Rekam langsung atau upload audio, ditranskripsi dengan label pembicara
-- Porsi bicara dihitung dari teks transkrip, bukan ditebak model
-- Tanya jawab atas isi rapat dengan jawaban streaming
-- Ekspor action items: Slack, CSV, `.ics`, Google Calendar
-- Riwayat per user, role admin, audit log, rate limit
+![Sign-in screen](docs/screenshots/login.png)
 
-## Arsitektur
+</div>
 
+## Features
+
+- **Structured results**: summary, topics, decisions, meeting mood, and action items with owner, deadline, and priority
+- **Audio input**: record in the browser or upload a file, transcribed with speaker labels
+- **Talk time per speaker**, counted from the transcript text rather than guessed by the model
+- **Ask about the meeting** and get a streamed answer
+- **Export** action items to Slack, CSV, `.ics`, or Google Calendar
+- **English and Indonesian** interface and AI output, English by default
+- **Accounts**: per-user history, admin role, audit log, and rate limits
+- **Provider fallback**: Gemini, then Groq, then OpenRouter
+
+## Screenshots
+
+Taken in demo mode, so the results shown are sample data.
+
+| Action items | Speakers |
+| :---: | :---: |
+| ![Action items](docs/screenshots/action-items.png) | ![Talk time per speaker](docs/screenshots/speakers.png) |
+
+![Dashboard](docs/screenshots/dashboard.png)
+
+## How it works
+
+```mermaid
+flowchart LR
+    UI[React + Vite] -- /api --> API[FastAPI]
+    API --> DB[(SQLite / PostgreSQL)]
+    API --> G[Gemini]
+    G -. error or timeout .-> Q[Groq]
+    Q -. error .-> O[OpenRouter]
 ```
-React + Vite ──/api──> FastAPI ──> SQLite / PostgreSQL
-                          └──────> Google Gemini (google-genai)
-```
 
-Output model divalidasi dengan schema Pydantic (satu kali retry). Transkrip panjang dipecah per bagian lalu digabung. Bila panggilan AI gagal, user melihat error dan tidak ada data yang disimpan.
+Model output is validated against Pydantic schemas, with one retry. Long transcripts are split, analyzed in parts, and merged. If every provider fails, the user sees an error and nothing is saved.
 
-## Menjalankan
+## Quick start
 
-Butuh Python 3.10+ dan Node.js 22.12+.
+Requirements: Python 3.10+ and Node.js 22.12+.
 
 ```bash
+git clone https://github.com/arielshakaramiro/meetmind.ai.git
+cd meetmind.ai
 ./run_dev.sh
 ```
 
-Buka <http://localhost:5173>. Login demo lokal: `admin@example.com` / `admin123`.
+Open <http://localhost:5173> and sign in with `admin@example.com` / `admin123` (local demo only).
 
-Tanpa API key AI aplikasi berjalan dalam **mode demo**: hasil analisis adalah contoh statis dan diberi label di UI.
+> [!NOTE]
+> Without an AI API key the app runs in **demo mode**: results are fixed samples and are labelled as such in the interface.
 
-## Konfigurasi (`backend/.env`)
+## Configuration
 
-| Variabel | Keterangan |
-|---|---|
-| `GEMINI_API_KEY` | Dari Google AI Studio |
-| `GROQ_API_KEY` | Dari Groq Console |
-| `OPENROUTER_API_KEY` | Dari OpenRouter |
+Set these in `backend/.env` (see `backend/.env.example`).
+
+| Variable | Description |
+| --- | --- |
+| `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY` | At least one for real AI results |
 | `GEMINI_MODEL` | Default `gemini-3.5-flash` |
-| `GEMINI_TIMEOUT_SECONDS` | Default `30`; lewat batas ini pindah ke cadangan bila ada |
-| `GROQ_MODEL`, `GROQ_TRANSCRIBE_MODEL` | Default `openai/gpt-oss-120b` dan `whisper-large-v3` |
+| `GEMINI_TIMEOUT_SECONDS` | Default `30`; after this the next provider is used, if one is set |
+| `GROQ_MODEL`, `GROQ_TRANSCRIBE_MODEL` | Default `openai/gpt-oss-120b` and `whisper-large-v3` |
 | `OPENROUTER_MODEL` | Default `openrouter/free` |
-| `SECRET_KEY` | Wajib (32+ karakter) bila `APP_ENV=production` |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Akun admin pertama. Password demo ditolak di production |
-| `DATABASE_URL` | Default SQLite. PostgreSQL: isi connection string `postgresql://...` |
+| `SECRET_KEY` | Required (32+ characters) when `APP_ENV=production` |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First admin account. The demo password is rejected in production |
+| `DATABASE_URL` | SQLite by default. For PostgreSQL use a `postgresql://...` string |
 
-### Penyedia AI dan cadangan
+> [!IMPORTANT]
+> Meeting content can be sent to every provider that has a key. Leave a key empty if that provider must not receive your data.
 
-Cukup isi satu API key. Bila lebih dari satu terisi, request yang gagal (misalnya kuota habis) diteruskan ke penyedia berikutnya: Gemini, lalu Groq, lalu OpenRouter.
+- Audio transcription uses Gemini or Groq only. Groq Whisper does not separate speakers, so talk-time statistics are empty.
+- `openrouter/free` picks a model at random, so quality can vary.
 
-- Transkrip audio hanya lewat Gemini dan Groq. Whisper di Groq tidak memisahkan pembicara, sehingga statistik porsi bicara kosong.
-- Isi rapat bisa terkirim ke setiap penyedia yang key-nya terisi. Kosongkan key yang tidak boleh menerima data.
-- Model `openrouter/free` dipilih acak oleh OpenRouter, jadi kualitas hasilnya bisa berbeda-beda.
+## Deployment
 
-## Deploy dengan Docker
+### Docker
 
 ```bash
 export SECRET_KEY=$(python3 -c "import secrets; print(secrets.token_urlsafe(48))")
-export ADMIN_PASSWORD='ganti-dengan-password-kuat'
+export ADMIN_PASSWORD='use-a-strong-password'
 export GEMINI_API_KEY=...
 docker compose up --build
 ```
 
-Buka <http://localhost:8000>. Untuk akses publik, pasang di belakang HTTPS. Rate limit disimpan di memori, jadi berlaku untuk satu proses.
+Open <http://localhost:8000>. Put it behind HTTPS for public access. Rate limits are kept in memory, so they apply to one process.
 
-## Deploy ke Vercel
+### Vercel
 
-`vercel.json` menjalankan frontend dan API sebagai dua service dalam satu project (Framework Preset: Services).
-Isi environment variable berikut di dashboard Vercel:
+`vercel.json` runs the frontend and the API as two services in one project (Framework Preset: **Services**). Set `APP_ENV=production`, `DATABASE_URL` (a pooled Postgres string; on Supabase, the Transaction pooler on port 6543), `SECRET_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and at least one AI key.
 
-| Nama | Isi |
-| --- | --- |
-| `APP_ENV` | `production` |
-| `DATABASE_URL` | connection string Postgres mode pooler (Supabase: Transaction pooler, port 6543) |
-| `SECRET_KEY` | string acak minimal 32 karakter |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | akun admin pertama |
-| `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY` | minimal satu; kosongkan semua untuk mode demo |
+On Vercel, audio uploads are limited to 4 MB and rate limits apply per instance.
 
-Batasan di Vercel: upload audio maksimal 4 MB, dan rate limit berlaku per instance.
-
-## Test
+## Tests
 
 ```bash
 cd backend && pip install -r requirements-dev.txt && pytest
-cd frontend && npm test && npm run build
+cd frontend && npm ci && npm test && npm run build
 ```
 
-## Evaluasi AI
+## AI evaluation
 
-`backend/eval/dataset.jsonl` berisi 24 transkrip pendek **sintetis** berbahasa Indonesia dengan label action items dan keputusan.
+`backend/eval/dataset.jsonl` holds 24 short **synthetic** Indonesian transcripts labelled with action items and decisions.
 
 ```bash
-cd backend && python -m eval.run_eval   # butuh minimal satu API key AI
+cd backend && python -m eval.run_eval   # needs at least one AI key
 ```
 
-Skrip melaporkan precision, recall, dan F1. Pencocokan memakai tumpang-tindih kata, jadi parafrase yang jauh bisa terhitung salah. Angka hasil evaluasi belum dicantumkan karena belum dijalankan.
+It reports precision, recall, and F1. Matching is based on word overlap, so a distant paraphrase can count as wrong. No scores are published here because the evaluation has not been run.
 
-## Lisensi
+## License
 
-MIT
+[MIT](LICENSE). Bundled third-party components keep their own licenses in [`glyph`](frontend/src/components/glyph/LICENSE) and [`reactbits`](frontend/src/components/reactbits/LICENSE).
+
+---
+
+<div align="center">Built by <a href="https://github.com/arielshakaramiro">arielshakaramiro</a></div>

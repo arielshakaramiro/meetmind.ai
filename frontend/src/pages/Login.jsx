@@ -4,6 +4,7 @@ import Brand from "../components/Brand";
 import Icon from "../components/icons";
 import MeetingDemo from "../components/MeetingDemo";
 import StarBorder from "../components/reactbits/StarBorder";
+import WarpText from "../components/reactbits/WarpText";
 import SmokeBackground from "../components/SmokeBackground";
 import { Alert } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
@@ -50,7 +51,19 @@ export default function Login({ mode = "login" }) {
       <SmokeBackground />
       <section className="hidden items-center justify-center px-10 py-5 lg:flex xl:px-16">
         <div className="w-full max-w-xl">
-          <h2 className="font-display text-5xl font-bold leading-[1.05] text-white">{tr("Meeting over, tasks already assigned.", "Rapat selesai, tugasnya sudah terbagi.")}</h2>
+          {/* margin negatif mengimbangi ruang kosong kanvas untuk distorsi */}
+          <h2 className="-mx-3 -my-5 font-display text-white">
+            <WarpText
+              text={tr("Meeting over, tasks\nalready assigned.", "Rapat selesai, tugasnya\nsudah terbagi.")}
+              align="left"
+              chromatic={0.35}
+              fontSize="3rem"
+              fontWeight={700}
+              letterSpacing="normal"
+              lineHeight={1.08}
+              style={{ height: "9rem", minHeight: 0 }}
+            />
+          </h2>
           <p className="mb-5 mt-3 text-slate-200">{tr("Summaries, decisions, and action items from a transcript or a recording.", "Ringkasan, keputusan, dan action items dari transkrip atau rekaman.")}</p>
           <MeetingDemo />
         </div>

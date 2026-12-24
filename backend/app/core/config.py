@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     # Semua key kosong = mode demo. Urutan cadangan: Gemini, Groq, OpenRouter.
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-3.5-flash"
+    # Lewat batas ini pindah ke cadangan.
+    GEMINI_TIMEOUT_SECONDS: int = 30
     GROQ_API_KEY: str = ""
     GROQ_MODEL: str = "openai/gpt-oss-120b"
     GROQ_TRANSCRIBE_MODEL: str = "whisper-large-v3"

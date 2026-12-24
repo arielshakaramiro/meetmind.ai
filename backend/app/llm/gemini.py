@@ -23,10 +23,19 @@ def _wrap(exc: Exception) -> LLMError:
     return LLMError(tr("The AI service has a problem. Try again.", "Layanan AI sedang bermasalah. Coba lagi."))
 
 
+def _client(api_key: str, timeout_seconds: int, base_url: str | None) -> genai.Client:
+    options = types.HttpOptions(timeout=timeout_seconds * 1000, base_url=base_url)
+    return genai.Client(api_key=api_key, http_options=options)
+
+
 class GeminiProvider:
-    def __init__(self, api_key: str, model: str):
+    def __init__(self, api_key: str, model: str, *, timeout_seconds: int = FILE_TIMEOUT_SECONDS,
+                 base_url: str | None = None):
         self.model = model
-        self.client = genai.Client(api_key=api_key)
+        self.timeout_seconds = timeout_seconds
+        self.client = _client(api_key, timeout_seconds, base_url)
+        # Audio butuh waktu lebih lama daripada teks.
+        self.file_client = _client(api_key, FILE_TIMEOUT_SECONDS, base_url)
 
     def generate_structured(self, prompt: str, schema: type[T], *, system: str) -> T:
         config = types.GenerateContentConfig(
@@ -51,14 +60,14 @@ class GeminiProvider:
     def transcribe(self, audio: bytes, mime_type: str, instruction: str) -> str:
         uploaded = None
         try:
-            uploaded = self.client.files.upload(
+            uploaded = self.file_client.files.upload(
                 file=io.BytesIO(audio), config=types.UploadFileConfig(mime_type=mime_type)
             )
             deadline = time.monotonic() + FILE_TIMEOUT_SECONDS
             while uploaded.state == types.FileState.PROCESSING and time.monotonic() < deadline:
                 time.sleep(2)
-                uploaded = self.client.files.get(name=uploaded.name)
-            response = self.client.models.generate_content(
+                uploaded = self.file_client.files.get(name=uploaded.name)
+            response = self.file_client.models.generate_content(
                 model=self.model, contents=[instruction, uploaded]
             )
             if not response.text:
@@ -71,7 +80,7 @@ class GeminiProvider:
         finally:
             if uploaded is not None:
                 try:
-                    self.client.files.delete(name=uploaded.name)
+                    self.file_client.files.delete(name=uploaded.name)
                 except Exception:
                     logger.warning("Gagal menghapus file sementara di Gemini")
 

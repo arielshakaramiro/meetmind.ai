@@ -42,6 +42,7 @@ Tanpa API key AI aplikasi berjalan dalam **mode demo**: hasil analisis adalah co
 | `GROQ_API_KEY` | Dari Groq Console |
 | `OPENROUTER_API_KEY` | Dari OpenRouter |
 | `GEMINI_MODEL` | Default `gemini-3.5-flash` |
+| `GEMINI_TIMEOUT_SECONDS` | Default `30`; lewat batas ini pindah ke cadangan bila ada |
 | `GROQ_MODEL`, `GROQ_TRANSCRIBE_MODEL` | Default `openai/gpt-oss-120b` dan `whisper-large-v3` |
 | `OPENROUTER_MODEL` | Default `openrouter/free` |
 | `SECRET_KEY` | Wajib (32+ karakter) bila `APP_ENV=production` |

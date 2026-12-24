@@ -5,8 +5,18 @@ import ResultView from "../components/ResultView";
 import useRecorder from "../components/useRecorder";
 import { Alert, EmptyState, PageHeader } from "../components/ui";
 import { api } from "../lib/api";
+import { tr } from "../lib/i18n";
 
-const SAMPLE = `Alex: Selamat pagi semua. Hari ini kita bahas kick-off project X.
+const SAMPLE_EN = `Alex: Good morning everyone. Today we are kicking off project X.
+Sarah: Great, I have the timeline ready. We are targeting a launch at the end of this month.
+Alex: Sarah, can you handle the design mockup?
+Sarah: Sure, I will finish the design mockup before Friday.
+David: I will start on the backend setup. It should take about 3 days.
+Alex: So we decided to use React for the frontend and Node.js for the backend. David, please confirm the hosting provider today.
+David: Noted, I will email them today.
+Sarah: Agreed.`;
+
+const SAMPLE_ID = `Alex: Selamat pagi semua. Hari ini kita bahas kick-off project X.
 Sarah: Baik, saya sudah siapkan timeline. Target launch akhir bulan ini.
 Alex: Sarah, bisa handle design mockup?
 Sarah: Siap, saya selesaikan design mockup sebelum Jumat.
@@ -39,7 +49,7 @@ export default function MeetMind() {
     try {
       const data = await api.upload("/apps/meetmind/upload_audio", form, setPercent);
       setTranscript(data.transcript);
-      if (data.used_mock) setNotice("Mode demo: transkrip ini contoh, bukan isi rekamanmu.");
+      if (data.used_mock) setNotice(tr("Demo mode: this transcript is a sample, not what is in your recording.", "Mode demo: transkrip ini contoh, bukan isi rekamanmu."));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -76,7 +86,7 @@ export default function MeetMind() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <PageHeader title="Analisis Rapat" description="Ubah transkrip atau rekaman jadi ringkasan, keputusan, dan action items." />
+      <PageHeader title={tr("Analyze meeting", "Analisis Rapat")} description={tr("Turn a transcript or recording into a summary, decisions, and action items.", "Ubah transkrip atau rekaman jadi ringkasan, keputusan, dan action items.")} />
       <div className="grid items-start gap-6 lg:grid-cols-5">
         <section
           className={`card space-y-4 transition lg:col-span-2 ${dragging ? "!border-brand-400 !bg-brand-500/10" : ""}`}
@@ -85,22 +95,22 @@ export default function MeetMind() {
           onDrop={onDrop}
         >
           <div className="flex items-center justify-between gap-2">
-            <label htmlFor="transcript" className="text-sm font-semibold">Transkrip</label>
-            <button type="button" className="text-xs font-semibold text-brand-300 transition hover:text-brand-200" onClick={() => setTranscript(SAMPLE)}>Isi contoh</button>
+            <label htmlFor="transcript" className="text-sm font-semibold">{tr("Transcript", "Transkrip")}</label>
+            <button type="button" className="text-xs font-semibold text-brand-300 transition hover:text-brand-200" onClick={() => setTranscript(tr(SAMPLE_EN, SAMPLE_ID))}>{tr("Use sample", "Isi contoh")}</button>
           </div>
           <div>
-            <textarea id="transcript" className="input h-64 resize-y font-mono text-xs leading-relaxed" placeholder="Tempel transkrip, atau seret file audio ke sini" value={transcript} disabled={busy} onChange={(e) => setTranscript(e.target.value)} />
-            <p className="mt-1 text-right text-xs tabular-nums text-slate-500">{words} kata</p>
+            <textarea id="transcript" className="input h-64 resize-y font-mono text-xs leading-relaxed" placeholder={tr("Paste a transcript, or drop an audio file here", "Tempel transkrip, atau seret file audio ke sini")} value={transcript} disabled={busy} onChange={(e) => setTranscript(e.target.value)} />
+            <p className="mt-1 text-right text-xs tabular-nums text-slate-500">{words} {tr("words", "kata")}</p>
           </div>
           {recorder.recording && <Waveform stream={recorder.stream} />}
           <div className="flex gap-2">
             <button type="button" className={`${recorder.recording ? "btn-danger" : "btn-ghost"} flex-1`} disabled={busy} onClick={recorder.recording ? recorder.stop : recorder.start}>
               <Icon name={recorder.recording ? "stop" : "mic"} />
-              {recorder.recording ? `Stop (${recorder.time})` : "Rekam"}
+              {recorder.recording ? `Stop (${recorder.time})` : tr("Record", "Rekam")}
             </button>
             <button type="button" className="btn-ghost flex-1" disabled={busy || recorder.recording} onClick={() => fileInput.current.click()}>
               <Icon name="upload" />
-              Upload audio
+              {tr("Upload audio", "Upload audio")}
             </button>
             <input ref={fileInput} type="file" accept=".mp3,.wav,.webm,.m4a,.mp4,.ogg" hidden onChange={(e) => {
               if (e.target.files[0]) transcribe(e.target.files[0]);
@@ -109,13 +119,13 @@ export default function MeetMind() {
           </div>
           {status === "upload" && <UploadProgress percent={percent} />}
           <label className="block text-sm">
-            <span className="mb-1.5 block text-slate-400">Tanggal rapat (untuk menghitung deadline)</span>
+            <span className="mb-1.5 block text-slate-400">{tr("Meeting date (used to work out deadlines)", "Tanggal rapat (untuk menghitung deadline)")}</span>
             <input type="date" className="input" value={meetingDate} onChange={(e) => setMeetingDate(e.target.value)} />
           </label>
           {notice && <Alert tone="warn">{notice}</Alert>}
           {error && <Alert>{error}</Alert>}
           <button type="button" className="btn-primary w-full !py-3" disabled={busy || recorder.recording || !transcript.trim()} onClick={analyze}>
-            {status === "analyze" ? "Menganalisis…" : "Analisis rapat"}
+            {status === "analyze" ? tr("Analyzing…", "Menganalisis…") : tr("Analyze meeting", "Analisis rapat")}
           </button>
         </section>
         <div ref={output} className="min-w-0 lg:col-span-3">
@@ -125,8 +135,8 @@ export default function MeetMind() {
             <ResultView key={analysis.result.record_id} {...analysis} />
           ) : (
             <div className="card">
-              <EmptyState title="Hasil analisis akan muncul di sini">
-                Tempel transkrip, rekam, atau upload audio. Lalu tekan Analisis rapat.
+              <EmptyState title={tr("Your analysis will appear here", "Hasil analisis akan muncul di sini")}>
+                {tr("Paste a transcript, record, or upload audio. Then press Analyze meeting.", "Tempel transkrip, rekam, atau upload audio. Lalu tekan Analisis rapat.")}
               </EmptyState>
             </div>
           )}

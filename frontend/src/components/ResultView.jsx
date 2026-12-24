@@ -2,6 +2,7 @@ import { useState } from "react";
 import ActionItems from "./ActionItems";
 import Chat from "./Chat";
 import { Alert, Tabs } from "./ui";
+import { tr } from "../lib/i18n";
 
 const empty = (text) => <p className="text-sm text-slate-400">{text}</p>;
 
@@ -28,7 +29,7 @@ function Summary({ result }) {
 }
 
 function Decisions({ items }) {
-  if (!items?.length) return empty("Tidak ada keputusan terdeteksi.");
+  if (!items?.length) return empty(tr("No decisions found.", "Tidak ada keputusan terdeteksi."));
   return (
     <ul className="stagger space-y-3">
       {items.map((d, i) => (
@@ -45,15 +46,15 @@ function Speakers({ result }) {
   return (
     <div className="space-y-5">
       <p className="text-sm text-slate-400">
-        Suasana rapat: <span className="font-semibold text-white">{result.sentiment || "Netral"}</span>
+        {tr("Meeting mood", "Suasana rapat")}: <span className="font-semibold text-white">{result.sentiment || tr("Neutral", "Netral")}</span>
       </p>
       {!result.speaker_stats?.length
-        ? empty("Porsi bicara butuh label pembicara, misalnya “Sarah: …”.")
+        ? empty(tr("Talk share needs speaker labels, for example “Sarah: …”.", "Porsi bicara butuh label pembicara, misalnya “Sarah: …”."))
         : result.speaker_stats.map((s) => (
             <div key={s.name}>
               <div className="mb-1 flex justify-between text-sm">
                 <span className="text-slate-100">{s.name}</span>
-                <span className="text-slate-400">{s.word_count} kata · {s.percentage}%</span>
+                <span className="text-slate-400">{s.word_count} {tr("words", "kata")} · {s.percentage}%</span>
               </div>
               <div className="h-2 rounded-full bg-white/10">
                 <div className="grow-x h-2 rounded-full bg-brand-400" style={{ width: `${s.percentage}%` }} />
@@ -67,17 +68,17 @@ function Speakers({ result }) {
 // `transcript` hanya ada untuk analisis yang baru dibuat; riwayat tidak menampilkan chat.
 export default function ResultView({ result, transcript }) {
   const [tab, setTab] = useState("summary");
-  const tabs = [["summary", "Ringkasan"], ["decisions", "Keputusan"], ["actions", "Action Items"], ["speakers", "Pembicara"]];
-  if (transcript) tabs.push(["chat", "Tanya Jawab"]);
+  const tabs = [["summary", tr("Summary", "Ringkasan")], ["decisions", tr("Decisions", "Keputusan")], ["actions", "Action Items"], ["speakers", tr("Speakers", "Pembicara")]];
+  if (transcript) tabs.push(["chat", tr("Q&A", "Tanya Jawab")]);
 
   return (
     <section className="card enter !p-0">
       {result.used_mock && (
         <div className="p-4 pb-0">
-          <Alert tone="warn">Mode demo: ringkasan, keputusan, dan action items di bawah ini hanya contoh.</Alert>
+          <Alert tone="warn">{tr("Demo mode: the summary, decisions, and action items below are only samples.", "Mode demo: ringkasan, keputusan, dan action items di bawah ini hanya contoh.")}</Alert>
         </div>
       )}
-      <Tabs label="Hasil analisis" tabs={tabs} active={tab} onChange={setTab} />
+      <Tabs label={tr("Analysis results", "Hasil analisis")} tabs={tabs} active={tab} onChange={setTab} />
       <div className="p-5">
         <div key={tab} className="enter">
           {tab === "summary" && <Summary result={result} />}

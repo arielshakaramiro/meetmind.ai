@@ -1,4 +1,6 @@
 // Client API tipis di atas fetch: menyisipkan JWT dan menyeragamkan error.
+import { getLang, tr } from "./i18n.js";
+
 const TOKEN_KEY = "aes_token";
 
 export const tokenStore = {
@@ -16,7 +18,8 @@ export class ApiError extends Error {
 
 async function send(path, { method = "GET", body, auth = true } = {}) {
   const isForm = body instanceof FormData;
-  const headers = isForm || !body ? {} : { "Content-Type": "application/json" };
+  const headers = { "Accept-Language": getLang() };
+  if (body && !isForm) headers["Content-Type"] = "application/json";
   const token = auth ? tokenStore.get() : null;
   if (token) headers.Authorization = `Bearer ${token}`;
 
@@ -34,9 +37,9 @@ function toError(status, data, token) {
     tokenStore.clear();
     window.location.assign("/login");
   }
-  const fallback = status === 413 ? "File terlalu besar untuk diupload." : `Request gagal (${status})`;
+  const fallback = status === 413 ? tr("The file is too large to upload.", "File terlalu besar untuk diupload.") : tr(`Request failed (${status})`, `Request gagal (${status})`);
   const detail = data?.detail || fallback;
-  return new ApiError(Array.isArray(detail) ? detail[0]?.msg || "Input tidak valid" : detail, status);
+  return new ApiError(Array.isArray(detail) ? detail[0]?.msg || tr("Invalid input", "Input tidak valid") : detail, status);
 }
 
 const json = async (res) => (res.status === 204 ? null : res.json());
@@ -47,12 +50,13 @@ function upload(path, form, onProgress) {
     const xhr = new XMLHttpRequest();
     const token = tokenStore.get();
     xhr.open("POST", `/api${path}`);
+    xhr.setRequestHeader("Accept-Language", getLang());
     if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
     xhr.responseType = "json";
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(Math.round((e.loaded / e.total) * 100));
     xhr.upload.onload = () => onProgress(100);
     xhr.onload = () => (xhr.status < 300 ? resolve(xhr.response) : reject(toError(xhr.status, xhr.response, token)));
-    xhr.onerror = () => reject(new ApiError("Koneksi terputus. Coba lagi.", 0));
+    xhr.onerror = () => reject(new ApiError(tr("Connection lost. Try again.", "Koneksi terputus. Coba lagi."), 0));
     xhr.send(form);
   });
 }

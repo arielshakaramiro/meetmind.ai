@@ -7,6 +7,8 @@ import StarBorder from "../components/reactbits/StarBorder";
 import SmokeBackground from "../components/SmokeBackground";
 import { Alert } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
+import LanguageToggle from "../components/LanguageToggle";
+import { tr } from "../lib/i18n";
 
 export default function Login({ mode = "login" }) {
   const isRegister = mode === "register";
@@ -48,23 +50,26 @@ export default function Login({ mode = "login" }) {
       <SmokeBackground />
       <section className="hidden items-center justify-center px-10 py-5 lg:flex xl:px-16">
         <div className="w-full max-w-xl">
-          <h2 className="font-display text-5xl font-bold leading-[1.05] text-white">Rapat selesai, tugasnya sudah terbagi.</h2>
-          <p className="mb-5 mt-3 text-slate-200">Ringkasan, keputusan, dan action items dari transkrip atau rekaman.</p>
+          <h2 className="font-display text-5xl font-bold leading-[1.05] text-white">{tr("Meeting over, tasks already assigned.", "Rapat selesai, tugasnya sudah terbagi.")}</h2>
+          <p className="mb-5 mt-3 text-slate-200">{tr("Summaries, decisions, and action items from a transcript or a recording.", "Ringkasan, keputusan, dan action items dari transkrip atau rekaman.")}</p>
           <MeetingDemo />
         </div>
       </section>
 
       <section className="flex min-h-screen flex-col justify-center border-white/10 bg-[#060b14]/65 px-6 py-10 backdrop-blur-2xl sm:px-12 lg:border-l">
         <div className="enter mx-auto w-full max-w-[24rem]">
-          <Brand className="text-2xl" />
-          <h1 className="mt-10 font-display text-4xl font-bold text-white">{isRegister ? "Buat akun" : "Selamat datang kembali"}</h1>
+          <div className="flex items-center justify-between gap-4">
+            <Brand className="text-2xl" />
+            <LanguageToggle />
+          </div>
+          <h1 className="mt-10 font-display text-4xl font-bold text-white">{isRegister ? tr("Create your account", "Buat akun") : tr("Welcome back", "Selamat datang kembali")}</h1>
           <p className="mt-2 text-sm text-slate-400">
-            {isRegister ? "Daftar untuk mulai menganalisis rapatmu." : "Masuk untuk melanjutkan ke ruang rapatmu."}
+            {isRegister ? tr("Sign up to start analyzing your meetings.", "Daftar untuk mulai menganalisis rapatmu.") : tr("Sign in to get back to your meetings.", "Masuk untuk melanjutkan ke ruang rapatmu.")}
           </p>
 
-          <nav className="relative mt-8 grid grid-cols-2 rounded-xl bg-white/[.04] p-1 text-center text-sm font-semibold" aria-label="Pilih masuk atau daftar">
+          <nav className="relative mt-8 grid grid-cols-2 rounded-xl bg-white/[.04] p-1 text-center text-sm font-semibold" aria-label={tr("Choose sign in or sign up", "Pilih masuk atau daftar")}>
             <span aria-hidden="true" className={`absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-lg bg-white/10 transition-transform duration-300 ${isRegister ? "translate-x-full" : ""}`} />
-            {[["/login", "Masuk", !isRegister], ["/register", "Daftar", isRegister]].map(([to, text, active]) => (
+            {[["/login", tr("Sign in", "Masuk"), !isRegister], ["/register", tr("Sign up", "Daftar"), isRegister]].map(([to, text, active]) => (
               <Link key={to} to={to} aria-current={active ? "page" : undefined} className={`relative rounded-lg py-2.5 transition ${active ? "text-white" : "text-slate-400 hover:text-slate-200"}`}>
                 {text}
               </Link>
@@ -73,14 +78,14 @@ export default function Login({ mode = "login" }) {
 
           <form onSubmit={submit} className="stagger mt-6 space-y-5">
             {error && <Alert>{error}</Alert>}
-            {isRegister && field("full_name", "Nama lengkap", "user", { autoComplete: "name" })}
-            {field("email", "Email", "mail", { type: "email", required: true, autoComplete: "email", placeholder: "nama@perusahaan.com" })}
+            {isRegister && field("full_name", tr("Full name", "Nama lengkap"), "user", { autoComplete: "name" })}
+            {field("email", "Email", "mail", { type: "email", required: true, autoComplete: "email", placeholder: tr("name@company.com", "nama@perusahaan.com") })}
             {field(
               "password",
               "Password",
               "lock",
-              { type: visible ? "text" : "password", required: true, minLength: isRegister ? 8 : undefined, maxLength: 72, autoComplete: isRegister ? "new-password" : "current-password", placeholder: isRegister ? "Minimal 8 karakter" : "" },
-              <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-slate-400 transition hover:text-white" aria-label={visible ? "Sembunyikan password" : "Tampilkan password"} aria-pressed={visible} onClick={() => setVisible(!visible)}>
+              { type: visible ? "text" : "password", required: true, minLength: isRegister ? 8 : undefined, maxLength: 72, autoComplete: isRegister ? "new-password" : "current-password", placeholder: isRegister ? tr("At least 8 characters", "Minimal 8 karakter") : "" },
+              <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-slate-400 transition hover:text-white" aria-label={visible ? tr("Hide password", "Sembunyikan password") : tr("Show password", "Tampilkan password")} aria-pressed={visible} onClick={() => setVisible(!visible)}>
                 <Icon name={visible ? "eyeOff" : "eye"} className="h-[18px] w-[18px]" />
               </button>,
             )}
@@ -95,13 +100,13 @@ export default function Login({ mode = "login" }) {
               thickness={1.5}
             >
               {busy && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />}
-              {busy ? "Memproses…" : isRegister ? "Buat akun" : "Masuk"}
+              {busy ? tr("Working…", "Memproses…") : isRegister ? tr("Create account", "Buat akun") : tr("Sign in", "Masuk")}
               {!busy && <Icon name="arrow" className="h-4 w-4 transition-transform group-hover:translate-x-1" />}
             </StarBorder>
           </form>
 
           {!isRegister && import.meta.env.DEV && (
-            <p className="mt-6 text-center text-xs text-slate-500">Demo lokal: admin@example.com / admin123</p>
+            <p className="mt-6 text-center text-xs text-slate-500">{tr("Local demo", "Demo lokal")}: admin@example.com / admin123</p>
           )}
         </div>
       </section>

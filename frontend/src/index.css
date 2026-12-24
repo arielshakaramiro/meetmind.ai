@@ -4,12 +4,13 @@
 
 @layer base {
   :root { color-scheme: dark; }
-  body { @apply bg-ink font-sans text-slate-200 antialiased; }
+  html { @apply bg-ink; }
+  body { @apply font-sans text-slate-200 antialiased; }
   :focus-visible { @apply outline outline-2 outline-offset-2 outline-brand-400; }
 }
 
 @layer components {
-  .card { @apply rounded-xl border border-line bg-panel p-5; }
+  .card { @apply rounded-xl border border-line bg-panel/90 p-5; }
   .input { @apply w-full rounded-lg border border-line bg-ink px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-brand-400; }
   .btn-primary, .btn-ghost, .btn-danger {
     @apply inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50;

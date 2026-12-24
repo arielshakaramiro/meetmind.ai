@@ -1,77 +1,44 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { APPS } from "../config/apps";
+import { PageHeader } from "../components/ui";
 import { api } from "../lib/api";
-
-function StatCard({ label, value, subLabel, glow }) {
-  return (
-    <div className="mc">
-      <div className="ml">{label}</div>
-      <div className="mf">
-        <div className="dw" style={{ boxShadow: glow ? '0 0 15px rgba(59,158,255,0.2)' : 'none', borderRadius: '8px', border: '1px solid var(--b0)' }}>
-          <div className="dl" style={{ color: glow ? 'var(--glow)' : 'var(--txt)' }}>
-            {value}
-            <small>DATA</small>
-          </div>
-        </div>
-        <div className="ml2">
-          <div className="mr">
-            <span>STATUS</span>
-            <span className={glow ? 'rl' : 'rm'}>NOMINAL</span>
-          </div>
-          <div className="pb"><div className="pbf" style={{width: '100%'}}></div></div>
-          <div className="peta"><span>{subLabel}</span> <b>100%</b></div>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export default function Dashboard() {
   const [stats, setStats] = useState(null);
+  const [recent, setRecent] = useState([]);
 
   useEffect(() => {
     api.get("/admin/stats").then(setStats).catch(() => {});
+    api.get("/records?limit=5").then(setRecent).catch(() => {});
   }, []);
 
+  const cards = [["Analisis", stats?.total_records], ["Pengguna", stats?.total_users], ["Log aktivitas", stats?.total_events]]
+    .filter(([, value], i) => i === 0 || value !== undefined);
+
   return (
-    <div className="space-y-6">
-      <div className="sh">
-        <div className="st">SYSTEM METRICS OVERVIEW</div>
+    <div className="mx-auto max-w-5xl space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <PageHeader title="Dashboard" description="Ringkasan pemakaian MeetMind." />
+        <Link to="/meetmind" className="btn-primary">Analisis rapat baru</Link>
       </div>
-
-      <div className="mrow">
-        <StatCard label="TOTAL IDENTIFIED USERS" value={stats?.total_users ?? "—"} subLabel="ACTIVE ACCOUNTS" />
-        <StatCard label="DATA PROCESSING CYCLES" value={stats?.total_records ?? "—"} subLabel="ANALYZED" glow />
-        <StatCard label="SYSTEM SECURITY AUDIT" value={stats?.total_events ?? "—"} subLabel="LOGS RECORDED" />
+      <div className="grid gap-4 sm:grid-cols-3">
+        {cards.map(([label, value]) => (
+          <div key={label} className="card">
+            <p className="text-sm text-slate-400">{label}</p>
+            <p className="mt-1 text-3xl font-bold text-white">{value ?? "—"}</p>
+          </div>
+        ))}
       </div>
-
-      <div className="sh" style={{ marginTop: '20px' }}>
-        <div className="st">DEPOLYED AI AGENT SQUADRON</div>
-        <div className="slink">VIEW ALL PROTOCOLS</div>
-      </div>
-
-      <div className="squad">
-        {APPS.map((app) => {
-          const used = stats?.usage_by_app?.[app.slug] || 0;
-          return (
-            <Link key={app.slug} to={`/apps/${app.slug}`} className="ac">
-              {/* Avatar section completely removed as requested */}
-              <div className="ai">
-                <div className="an" style={{ color: app.status === "live" ? 'var(--glow)' : 'var(--muted)', fontSize: '18px', fontWeight: 'bold' }}>{app.name.toUpperCase()}</div>
-                <div className="ar">{app.tagline}</div>
-                <div className="as2" style={{ marginTop: '8px' }}>
-                  {app.status === "live" ? (
-                    <><div className="asd"></div> ACTIVE — {used} CYCLES</>
-                  ) : (
-                    <span style={{ color: 'var(--orange)' }}>OFFLINE (STANDBY)</span>
-                  )}
-                </div>
-              </div>
-            </Link>
-          );
-        })}
-      </div>
+      <section className="card !p-0">
+        <h2 className="border-b border-line px-5 py-3 text-sm font-semibold">Analisis terbaru</h2>
+        {!recent.length && <p className="px-5 py-6 text-sm text-slate-400">Belum ada analisis.</p>}
+        {recent.map((r) => (
+          <Link key={r.id} to={`/history?id=${r.id}`} className="flex gap-3 px-5 py-3 text-sm hover:bg-white/5">
+            <span className="min-w-0 flex-1 truncate text-slate-100">{r.title}</span>
+            <span className="text-slate-400">{new Date(r.created_at).toLocaleDateString("id-ID")}</span>
+          </Link>
+        ))}
+      </section>
     </div>
   );
 }

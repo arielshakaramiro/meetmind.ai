@@ -1,5 +1,7 @@
 import asyncio
 import json
+import socket
+import time
 
 import httpx
 import pytest
@@ -9,6 +11,7 @@ from app.core.config import settings
 from app.llm import build_providers
 from app.llm.base import LLMError
 from app.llm.fallback import FallbackProvider
+from app.llm.gemini import GeminiProvider
 from app.llm.openai_compat import OpenAICompatProvider
 
 
@@ -156,3 +159,50 @@ def test_providers_follow_configured_keys(monkeypatch):
 
     assert not settings.demo_mode
     assert [p.name for p in build_providers()] == ["Groq", "OpenRouter"]
+
+
+@pytest.fixture
+def silent_server():
+    """Server yang menerima koneksi tetapi tidak pernah menjawab."""
+    sock = socket.socket()
+    sock.bind(("127.0.0.1", 0))
+    sock.listen(8)
+    yield f"http://127.0.0.1:{sock.getsockname()[1]}"
+    sock.close()
+
+
+class Backup:
+    def generate_structured(self, prompt, schema, *, system):
+        return schema(value="cadangan")
+
+    async def stream(self, prompt, *, system):
+        yield "cadangan"
+
+
+def slow_gemini(url):
+    return GeminiProvider("kunci", "model-x", timeout_seconds=1, base_url=url)
+
+
+def test_slow_gemini_falls_back_for_structured_output(silent_server):
+    chain = FallbackProvider([slow_gemini(silent_server), Backup()])
+    start = time.monotonic()
+
+    result = chain.generate_structured("h", Answer, system="s")
+
+    assert result.value == "cadangan"
+    assert time.monotonic() - start < 5
+
+
+def test_slow_gemini_falls_back_for_streaming(silent_server):
+    chain = FallbackProvider([slow_gemini(silent_server), Backup()])
+
+    assert collect(chain.stream("h", system="s")) == ["cadangan"]
+
+
+@pytest.mark.parametrize("backup_key,expected", [("kunci-groq", 30), ("", 120)])
+def test_gemini_waits_longer_without_a_backup(monkeypatch, backup_key, expected):
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "kunci")
+    monkeypatch.setattr(settings, "GROQ_API_KEY", backup_key)
+    monkeypatch.setattr(settings, "OPENROUTER_API_KEY", "")
+
+    assert build_providers()[0].timeout_seconds == expected

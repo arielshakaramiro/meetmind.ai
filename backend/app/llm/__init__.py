@@ -14,7 +14,12 @@ def build_providers() -> list[LLMProvider]:
     if settings.GEMINI_API_KEY:
         from app.llm.gemini import GeminiProvider
 
-        providers.append(GeminiProvider(settings.GEMINI_API_KEY, settings.GEMINI_MODEL))
+        # Tanpa cadangan, memutus Gemini lebih cepat hanya menghasilkan error.
+        has_backup = bool(settings.GROQ_API_KEY or settings.OPENROUTER_API_KEY)
+        providers.append(GeminiProvider(
+            settings.GEMINI_API_KEY, settings.GEMINI_MODEL,
+            timeout_seconds=settings.GEMINI_TIMEOUT_SECONDS if has_backup else 120,
+        ))
     if settings.GROQ_API_KEY or settings.OPENROUTER_API_KEY:
         from app.llm.openai_compat import OpenAICompatProvider
 

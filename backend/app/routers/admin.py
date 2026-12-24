@@ -1,5 +1,5 @@
 """Router admin: statistik dashboard, audit log, daftar user (RBAC: admin)."""
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
@@ -7,38 +7,33 @@ from app.core.database import get_db
 from app.core.deps import get_current_user, require_admin
 from app.models.audit import AuditLog
 from app.models.record import AppRecord
-from app.models.user import User
+from app.models.user import User, UserRole
+from app.core.time import as_utc
 from app.schemas.auth import UserOut
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 
 @router.get("/stats")
-def stats(db: Session = Depends(get_db), _: User = Depends(get_current_user)):
-    """Statistik ringkas untuk dashboard (semua user login boleh lihat)."""
+def stats(db: Session = Depends(get_db), current: User = Depends(get_current_user)):
+    """Statistik dashboard. User biasa hanya melihat angka miliknya."""
+    if current.role != UserRole.admin:
+        own = db.query(func.count(AppRecord.id)).filter(AppRecord.user_id == current.id).scalar()
+        return {"total_records": own or 0}
     total_users = db.query(func.count(User.id)).scalar() or 0
     total_records = db.query(func.count(AppRecord.id)).scalar() or 0
     total_events = db.query(func.count(AuditLog.id)).scalar() or 0
-
-    # Pemakaian per app
-    per_app = (
-        db.query(AppRecord.app_slug, func.count(AppRecord.id))
-        .group_by(AppRecord.app_slug)
-        .all()
-    )
-    usage_by_app = {slug: count for slug, count in per_app}
 
     return {
         "total_users": total_users,
         "total_records": total_records,
         "total_events": total_events,
-        "usage_by_app": usage_by_app,
     }
 
 
 @router.get("/audit")
 def audit_logs(
-    limit: int = 50,
+    limit: int = Query(50, ge=1, le=200),
     db: Session = Depends(get_db),
     _: User = Depends(require_admin),
 ):
@@ -46,7 +41,7 @@ def audit_logs(
     rows = (
         db.query(AuditLog)
         .order_by(AuditLog.created_at.desc())
-        .limit(min(limit, 200))
+        .limit(limit)
         .all()
     )
     return [
@@ -57,7 +52,7 @@ def audit_logs(
             "resource": r.resource,
             "detail": r.detail,
             "ip_address": r.ip_address,
-            "created_at": r.created_at,
+            "created_at": as_utc(r.created_at),
         }
         for r in rows
     ]

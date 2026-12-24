@@ -1,54 +1,66 @@
-"""
-Konfigurasi terpusat aplikasi.
-Semua nilai bisa di-override lewat environment variable / file .env.
-"""
+"""Konfigurasi terpusat. Semua nilai bisa di-override lewat environment / .env."""
+import logging
+import secrets
 from functools import lru_cache
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+logger = logging.getLogger(__name__)
+
+DEMO_ADMIN_PASSWORD = "admin123"
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8",
-        extra="ignore",
-    )
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
-    # ─── App ─────────────────────────────────────────────────────
     APP_NAME: str = "MeetMind AI"
     APP_ENV: str = "development"  # development | production
     API_PREFIX: str = "/api"
-
-    # ─── Database ────────────────────────────────────────────────
-    # Default: SQLite lokal (nol konfigurasi). Untuk enterprise, set
-    # DATABASE_URL=postgresql+psycopg2://user:pass@host:5432/dbname
     DATABASE_URL: str = "sqlite:///./enterprise.db"
 
-    # ─── Security / JWT ──────────────────────────────────────────
-    SECRET_KEY: str = "CHANGE_ME_super_secret_key_ganti_di_production"
+    SECRET_KEY: str = ""
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 24 jam
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24
 
-    # ─── CORS ────────────────────────────────────────────────────
-    # Origin frontend yang diizinkan (Vite default: 5173)
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
 
-    # ─── AI ──────────────────────────────────────────────────────
-    GEMINI_API_KEY: str = ""
-    # Nama model Gemini terpusat
+    GEMINI_API_KEY: str = ""  # kosong = mode demo
     GEMINI_MODEL: str = "gemini-3.5-flash"
 
-    # ─── Bootstrap admin (dibuat otomatis saat startup) ──────────
+    MAX_AUDIO_MB: int = 25
+    MAX_TRANSCRIPT_CHARS: int = 200_000
+
     ADMIN_EMAIL: str = "admin@example.com"
-    ADMIN_PASSWORD: str = "admin"
+    ADMIN_PASSWORD: str = DEMO_ADMIN_PASSWORD
+
+    # Folder hasil `npm run build`; diisi di image Docker.
+    STATIC_DIR: str = ""
 
     @property
     def cors_origins_list(self) -> list[str]:
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
 
+    @property
+    def demo_mode(self) -> bool:
+        return not self.GEMINI_API_KEY
+
+    def secure(self) -> "Settings":
+        """Tolak secret lemah di production; buat key acak saat development."""
+        weak_key = len(self.SECRET_KEY) < 32 or self.SECRET_KEY.startswith(("CHANGE_ME", "ganti_"))
+        if self.APP_ENV == "production":
+            if weak_key:
+                raise RuntimeError("SECRET_KEY wajib diisi string acak minimal 32 karakter")
+            if self.ADMIN_PASSWORD in (DEMO_ADMIN_PASSWORD, "admin") or len(self.ADMIN_PASSWORD) < 10:
+                raise RuntimeError("ADMIN_PASSWORD wajib diganti (minimal 10 karakter)")
+        elif weak_key:
+            logger.warning("SECRET_KEY kosong/lemah: memakai key acak, login hilang saat restart")
+            self.SECRET_KEY = secrets.token_urlsafe(48)
+        return self
+
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    return Settings().secure()
 
 
 settings = get_settings()

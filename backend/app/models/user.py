@@ -1,10 +1,10 @@
 """Model User dengan RBAC (role admin/user)."""
 import enum
-from datetime import datetime
 
 from sqlalchemy import Boolean, Column, DateTime, Enum, Integer, String
 
 from app.core.database import Base
+from app.core.time import utcnow
 
 
 class UserRole(str, enum.Enum):
@@ -21,4 +21,4 @@ class User(Base):
     hashed_password = Column(String(255), nullable=False)
     role = Column(Enum(UserRole), nullable=False, default=UserRole.user)
     is_active = Column(Boolean, nullable=False, default=True)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utcnow, nullable=False)

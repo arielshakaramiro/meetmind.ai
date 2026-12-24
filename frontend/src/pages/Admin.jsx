@@ -32,15 +32,15 @@ export default function Admin() {
       <PageHeader title="Panel Admin" description="Pengguna dan aktivitas sistem." />
       {error && <Alert>{error}</Alert>}
       <Tabs label="Data admin" tabs={[["audit", "Audit log"], ["users", "Pengguna"]]} active={tab} onChange={setTab} />
-      <div className="card overflow-x-auto !p-0">
+      <div key={tab} className="card enter overflow-x-auto !p-0">
         <table className="w-full whitespace-nowrap text-left text-sm">
           <thead className="text-slate-400">
-            <tr>{view.columns.map((c) => <th key={c} className="px-4 py-3 font-medium">{c}</th>)}</tr>
+            <tr>{view.columns.map((c) => <th key={c} className="px-5 py-3.5 font-medium">{c}</th>)}</tr>
           </thead>
-          <tbody className="divide-y divide-line">
+          <tbody className="divide-y divide-white/[.05]">
             {data[tab].map((item) => (
-              <tr key={item.id}>
-                {view.row(item).map((cell, i) => <td key={i} className="px-4 py-2.5">{cell || "—"}</td>)}
+              <tr key={item.id} className="transition hover:bg-white/[.03]">
+                {view.row(item).map((cell, i) => <td key={i} className="px-5 py-3">{cell || "—"}</td>)}
               </tr>
             ))}
           </tbody>

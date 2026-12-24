@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Icon from "./icons";
 import { download, googleCalendarUrl, toCsv, toIcs, toSlack } from "../lib/export";
 
 const PRIORITY = {
@@ -16,22 +17,26 @@ export default function ActionItems({ items }) {
     navigator.clipboard
       .writeText(toSlack(items))
       .then(() => setCopied("Tersalin"))
-      .catch(() => setCopied("Gagal menyalin"));
+      .catch(() => setCopied("Gagal menyalin"))
+      .finally(() => setTimeout(() => setCopied(""), 2000));
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="btn-ghost" onClick={copy}>{copied || "Salin untuk Slack"}</button>
+        <button type="button" className="btn-ghost" onClick={copy}><Icon name={copied === "Tersalin" ? "check" : "copy"} />
+          {copied || "Salin untuk Slack"}</button>
         <button type="button" className="btn-ghost" onClick={() => download("action-items.csv", `\uFEFF${toCsv(items)}`, "text/csv")}>
+          <Icon name="download" />
           Unduh CSV
         </button>
         <button type="button" className="btn-ghost" disabled={!dated} onClick={() => download("action-items.ics", toIcs(items), "text/calendar")}>
+          <Icon name="calendar" />
           Unduh kalender ({dated})
         </button>
       </div>
-      <ul className="divide-y divide-line">
+      <ul className="stagger divide-y divide-white/[.07]">
         {items.map((a, i) => (
-          <li key={i} className="flex flex-wrap items-start gap-x-3 gap-y-1 py-3 text-sm">
+          <li key={i} className="-mx-2 flex flex-wrap items-start gap-x-3 gap-y-1 rounded-lg px-2 py-3 text-sm transition hover:bg-white/[.03]">
             <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${PRIORITY[a.priority] || PRIORITY.sedang}`}>
               {a.priority}
             </span>

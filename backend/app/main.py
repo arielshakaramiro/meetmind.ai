@@ -3,9 +3,11 @@ Entry point FastAPI — MeetMind AI.
 Menggabungkan auth, RBAC, audit, dashboard, dan service MeetMind.
 """
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 
 from app.core.config import settings
 from app.core.database import Base, SessionLocal, engine
@@ -37,7 +39,6 @@ def init_db() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    _ = app # un-unused
     init_db()
     yield
 
@@ -62,4 +63,18 @@ app.include_router(chat_router.router, prefix=settings.API_PREFIX)
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "app": settings.APP_NAME, "env": settings.APP_ENV}
+    return {"status": "ok", "app": settings.APP_NAME, "demo_mode": settings.demo_mode}
+
+
+if settings.STATIC_DIR:
+    static_root = Path(settings.STATIC_DIR).resolve()
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def spa(path: str):
+        """Sajikan hasil build frontend; route lain jatuh ke index.html."""
+        if path == "api" or path.startswith("api/"):
+            raise HTTPException(404)
+        target = (static_root / path).resolve()
+        if target.is_file() and target.is_relative_to(static_root):
+            return FileResponse(target)
+        return FileResponse(static_root / "index.html")

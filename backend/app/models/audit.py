@@ -1,9 +1,9 @@
 """Model AuditLog — mencatat aktivitas pengguna untuk keperluan enterprise."""
-from datetime import datetime
 
 from sqlalchemy import Column, DateTime, Integer, String, Text
 
 from app.core.database import Base
+from app.core.time import utcnow
 
 
 class AuditLog(Base):
@@ -16,4 +16,4 @@ class AuditLog(Base):
     resource = Column(String(100), nullable=True)         # cth: "meetmind"
     detail = Column(Text, nullable=True)
     ip_address = Column(String(64), nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow, index=True, nullable=False)
+    created_at = Column(DateTime, default=utcnow, index=True, nullable=False)

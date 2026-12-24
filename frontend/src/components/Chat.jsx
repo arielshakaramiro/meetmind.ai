@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Icon from "./icons";
 import { api } from "../lib/api";
 import { readEvents } from "../lib/sse";
 
@@ -7,6 +8,11 @@ export default function Chat({ transcript }) {
   const [messages, setMessages] = useState([]);
   const [question, setQuestion] = useState("");
   const [asking, setAsking] = useState(false);
+  const log = useRef(null);
+
+  useEffect(() => {
+    log.current.scrollTop = log.current.scrollHeight;
+  }, [messages]);
 
   const updateReply = (change) =>
     setMessages((list) => [...list.slice(0, -1), { ...list.at(-1), ...change(list.at(-1)) }]);
@@ -34,7 +40,7 @@ export default function Chat({ transcript }) {
 
   return (
     <div className="flex h-96 flex-col">
-      <div className="flex-1 space-y-3 overflow-y-auto pb-3" aria-live="polite">
+      <div ref={log} className="flex-1 space-y-3 overflow-y-auto pb-3" aria-live="polite">
         {!messages.length && (
           <p className="pt-24 text-center text-sm text-slate-400">
             Tanyakan isi rapat, misalnya “Siapa yang pegang backend?”
@@ -43,17 +49,23 @@ export default function Chat({ transcript }) {
         {messages.map((m, i) => (
           <p
             key={i}
-            className={`w-fit max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2 text-sm ${
+            className={`enter w-fit max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2 text-sm ${
               m.role === "user" ? "ml-auto bg-brand-600 text-white" : m.error ? "bg-rose-500/15 text-rose-200" : "bg-white/5 text-slate-100"
             }`}
           >
-            {m.text || "Mengetik…"}
+            {m.text || (
+              <span className="flex gap-1 py-1.5 text-slate-400" aria-label="Mengetik">
+                <span className="dot" />
+                <span className="dot" style={{ animationDelay: ".15s" }} />
+                <span className="dot" style={{ animationDelay: ".3s" }} />
+              </span>
+            )}
           </p>
         ))}
       </div>
-      <form onSubmit={ask} className="flex gap-2 border-t border-line pt-3">
+      <form onSubmit={ask} className="flex gap-2 border-t border-white/[.07] pt-3">
         <input className="input flex-1" aria-label="Pertanyaan" placeholder="Tanyakan sesuatu…" value={question} maxLength={2000} onChange={(e) => setQuestion(e.target.value)} />
-        <button className="btn-primary" disabled={asking || !question.trim()}>Kirim</button>
+        <button className="btn-primary" disabled={asking || !question.trim()}><Icon name="send" />Kirim</button>
       </form>
     </div>
   );

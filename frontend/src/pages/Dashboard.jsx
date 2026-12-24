@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { PageHeader } from "../components/ui";
+import Icon from "../components/icons";
+import { CountUp, EmptyState, PageHeader, Skeleton } from "../components/ui";
 import { api } from "../lib/api";
 
 export default function Dashboard() {
   const [stats, setStats] = useState(null);
-  const [recent, setRecent] = useState([]);
+  const [recent, setRecent] = useState(null);
 
   useEffect(() => {
     api.get("/admin/stats").then(setStats).catch(() => {});
-    api.get("/records?limit=5").then(setRecent).catch(() => {});
+    api.get("/records?limit=5").then(setRecent).catch(() => setRecent([]));
   }, []);
 
   const cards = [["Analisis", stats?.total_records], ["Pengguna", stats?.total_users], ["Log aktivitas", stats?.total_events]]
@@ -17,27 +18,31 @@ export default function Dashboard() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <PageHeader title="Dashboard" description="Ringkasan pemakaian MeetMind." />
-        <Link to="/meetmind" className="btn-primary">Analisis rapat baru</Link>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <PageHeader title="Dashboard" description="Ringkasan pemakaian MeetMind.">
+        <Link to="/meetmind" className="btn-primary"><Icon name="mic" />Analisis rapat baru</Link>
+      </PageHeader>
+      <div className="stagger grid gap-4 sm:grid-cols-3">
         {cards.map(([label, value]) => (
-          <div key={label} className="card">
-            <p className="text-xs font-semibold uppercase tracking-widest text-brand-400">{label}</p>
-            <p className="mt-1 font-mono text-4xl text-white">{value ?? "—"}</p>
+          <div key={label} className="card card-link">
+            <p className="text-sm text-slate-400">{label}</p>
+            <p className="mt-2 font-display text-5xl font-bold tabular-nums text-white">
+              {value === undefined ? <span className="skeleton h-12 w-16" /> : <CountUp value={value} />}
+            </p>
           </div>
         ))}
       </div>
       <section className="card !p-0">
-        <h2 className="border-b border-line px-5 py-3 text-sm font-semibold">Analisis terbaru</h2>
-        {!recent.length && <p className="px-5 py-6 text-sm text-slate-400">Belum ada analisis.</p>}
-        {recent.map((r) => (
-          <Link key={r.id} to={`/history?id=${r.id}`} className="flex gap-3 px-5 py-3 text-sm hover:bg-white/5">
-            <span className="min-w-0 flex-1 truncate text-slate-100">{r.title}</span>
-            <span className="text-slate-400">{new Date(r.created_at).toLocaleDateString("id-ID")}</span>
-          </Link>
-        ))}
+        <h2 className="border-b border-white/[.07] px-5 py-4 text-sm font-semibold">Analisis terbaru</h2>
+        {!recent && <Skeleton />}
+        {recent?.length === 0 && <EmptyState title="Belum ada analisis">Hasil rapat pertamamu akan tampil di sini.</EmptyState>}
+        <div className="stagger divide-y divide-white/[.05]">
+          {recent?.map((r) => (
+            <Link key={r.id} to={`/history?id=${r.id}`} className="row-link">
+              <span className="min-w-0 flex-1 truncate text-slate-100">{r.title}</span>
+              <span className="text-slate-400">{new Date(r.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}</span>
+            </Link>
+          ))}
+        </div>
       </section>
     </div>
   );

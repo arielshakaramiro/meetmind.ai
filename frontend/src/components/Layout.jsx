@@ -1,34 +1,29 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import Header from "./Header";
+import Brand from "./Brand";
+import Icon from "./icons";
 
-const ICONS = {
-  dashboard: "M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z",
-  meeting: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11v1a7 7 0 0 0 14 0v-1M12 19v3",
-  history: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 6v6l4 2",
-  admin: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z",
-};
+const LINKS = [
+  ["/dashboard", "dashboard", "Dashboard"],
+  ["/meetmind", "mic", "Analisis Rapat"],
+  ["/history", "history", "Riwayat"],
+  ["/admin", "shield", "Panel Admin"],
+];
 
-function Item({ to, icon, children }) {
+function Clock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
   return (
-    <NavLink
-      to={to}
-      className={({ isActive }) =>
-        `flex items-center gap-2.5 rounded-md border-l-[3px] px-3 py-2 text-sm font-medium ${
-          isActive ? "border-brand-500 bg-brand-500/15 text-brand-400" : "border-transparent text-slate-400 hover:bg-brand-500/10 hover:text-slate-100"
-        }`
-      }
-    >
-      <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d={ICONS[icon]} />
-      </svg>
-      {children}
-    </NavLink>
+    <p className="hidden items-baseline gap-3 text-sm text-slate-400 sm:flex">
+      <span>{now.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" })}</span>
+      <time className="font-mono text-lg tabular-nums text-white">{now.toLocaleTimeString("id-ID", { hour12: false })}</time>
+    </p>
   );
 }
-
-const Label = ({ children }) => <p className="px-3 pb-1 pt-3 text-[10px] uppercase tracking-widest text-slate-500">{children}</p>;
 
 export default function Layout() {
   const { user, isAdmin, logout } = useAuth();
@@ -38,44 +33,72 @@ export default function Layout() {
   const name = user.full_name || user.email;
 
   useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   return (
-    <div className="min-h-screen lg:flex">
-      <aside className="border-b border-line bg-gradient-to-b from-[#09111e] to-[#060d17] lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-52 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r">
-        <div className="flex items-center justify-between px-4 py-3 lg:border-b lg:border-line">
-          <div>
-            <p className="font-display text-lg font-bold tracking-wide text-white">MEETMIND<span className="text-brand-400">.AI</span></p>
-            <p className="text-[10px] uppercase tracking-widest text-slate-500">Meeting workspace</p>
-          </div>
-          <button type="button" className="btn-ghost lg:hidden" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>
-            Menu
+    <div className="min-h-screen md:flex">
+      <div
+        aria-hidden="true"
+        onClick={() => setOpen(false)}
+        className={`fixed inset-0 z-30 bg-black/60 backdrop-blur-sm transition-opacity duration-300 md:hidden ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
+      />
+      <aside
+        id="menu"
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-white/[.07] bg-[#070d18] transition-all duration-300 md:visible md:sticky md:top-0 md:h-screen md:w-56 md:shrink-0 md:translate-x-0 ${open ? "visible translate-x-0" : "invisible -translate-x-full"}`}
+      >
+        <div className="flex h-16 items-center justify-between border-b border-white/[.07] px-4">
+          <Brand />
+          <button type="button" className="btn-ghost !p-2 md:hidden" aria-label="Tutup menu" onClick={() => setOpen(false)}>
+            <Icon name="close" />
           </button>
         </div>
-        <div id="menu" className={`${open ? "block" : "hidden"} lg:flex lg:flex-1 lg:flex-col`}>
-          <nav className="space-y-0.5 px-2 pb-3">
-            <Label>Utama</Label>
-            <Item to="/dashboard" icon="dashboard">Dashboard</Item>
-            <Item to="/meetmind" icon="meeting">Analisis Rapat</Item>
-            <Label>Akun</Label>
-            <Item to="/history" icon="history">Riwayat</Item>
-            {isAdmin && <Item to="/admin" icon="admin">Panel Admin</Item>}
-          </nav>
-          <div className="flex items-center gap-2.5 border-t border-line px-4 py-3 lg:mt-auto">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-brand-500/40 text-sm font-bold text-white" aria-hidden="true">
-              {name[0].toUpperCase()}
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-slate-200">{name}</p>
-              <button type="button" className="text-xs text-slate-400 hover:text-rose-300" onClick={() => { logout(); navigate("/login"); }}>
-                Keluar
-              </button>
-            </div>
+        <nav className="flex-1 space-y-1 p-3">
+          {LINKS.filter(([to]) => to !== "/admin" || isAdmin).map(([to, icon, label]) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                `group relative flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm font-medium transition ${isActive ? "bg-brand-500/15 text-white" : "text-slate-400 hover:bg-white/[.04] hover:text-slate-100"}`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <span className={`absolute left-0 w-[3px] rounded-full bg-brand-400 transition-all duration-300 ${isActive ? "h-5" : "h-0"}`} />
+                  <Icon name={icon} className={`h-[18px] w-[18px] transition-transform group-hover:scale-110 ${isActive ? "text-brand-400" : ""}`} />
+                  {label}
+                </>
+              )}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="flex items-center gap-3 border-t border-white/[.07] p-4">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-500/20 text-sm font-bold text-brand-200" aria-hidden="true">
+            {name[0].toUpperCase()}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-slate-100">{name}</p>
+            <p className="truncate text-xs text-slate-500">{user.email}</p>
           </div>
+          <button type="button" className="btn-ghost !p-2 hover:!text-rose-300" aria-label="Keluar" title="Keluar" onClick={() => { logout(); navigate("/login"); }}>
+            <Icon name="logout" />
+          </button>
         </div>
       </aside>
       <div className="min-w-0 flex-1">
-        <Header email={user.email} />
-        <main className="p-4 sm:p-6 lg:p-8">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-white/[.07] bg-ink/75 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3 md:hidden">
+            <button type="button" className="btn-ghost !p-2" aria-label="Buka menu" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(true)}>
+              <Icon name="menu" className="h-5 w-5" />
+            </button>
+            <Brand />
+          </div>
+          <div className="ml-auto"><Clock /></div>
+        </header>
+        <main key={pathname} className="enter p-4 sm:p-6 lg:p-8">
           <Outlet />
         </main>
       </div>

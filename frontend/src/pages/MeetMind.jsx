@@ -1,7 +1,9 @@
 import { useRef, useState } from "react";
+import Icon from "../components/icons";
+import { AnalysisProgress, UploadProgress, Waveform } from "../components/Progress";
 import ResultView from "../components/ResultView";
 import useRecorder from "../components/useRecorder";
-import { Alert, PageHeader } from "../components/ui";
+import { Alert, EmptyState, PageHeader } from "../components/ui";
 import { api } from "../lib/api";
 
 const SAMPLE = `Alex: Selamat pagi semua. Hari ini kita bahas kick-off project X.
@@ -23,15 +25,19 @@ export default function MeetMind() {
   const [status, setStatus] = useState(""); // "", "upload", "analyze"
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [percent, setPercent] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const output = useRef(null);
 
   const transcribe = async (file) => {
     setError("");
     setNotice("");
     setStatus("upload");
+    setPercent(0);
     const form = new FormData();
     form.append("file", file);
     try {
-      const data = await api.post("/apps/meetmind/upload_audio", form);
+      const data = await api.upload("/apps/meetmind/upload_audio", form, setPercent);
       setTranscript(data.transcript);
       if (data.used_mock) setNotice("Mode demo: transkrip ini contoh, bukan isi rekamanmu.");
     } catch (err) {
@@ -47,6 +53,8 @@ export default function MeetMind() {
     setError("");
     setAnalysis(null);
     setStatus("analyze");
+    // Di layar sempit panel hasil ada di bawah form.
+    requestAnimationFrame(() => output.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
     try {
       const result = await api.post("/apps/meetmind", { transcript, meeting_date: meetingDate || null });
       setAnalysis({ result, transcript });
@@ -58,45 +66,69 @@ export default function MeetMind() {
   };
 
   const busy = Boolean(status);
+  const words = transcript.trim() ? transcript.trim().split(/\s+/).length : 0;
+
+  const onDrop = (e) => {
+    e.preventDefault();
+    setDragging(false);
+    if (!busy && !recorder.recording && e.dataTransfer.files[0]) transcribe(e.dataTransfer.files[0]);
+  };
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader title="Analisis Rapat" description="Ubah transkrip atau rekaman jadi ringkasan, keputusan, dan action items." />
-      <div className="grid gap-6 lg:grid-cols-5">
-        <section className="card space-y-4 lg:col-span-2">
+      <div className="grid items-start gap-6 lg:grid-cols-5">
+        <section
+          className={`card space-y-4 transition lg:col-span-2 ${dragging ? "!border-brand-400 !bg-brand-500/10" : ""}`}
+          onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+          onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget) && setDragging(false)}
+          onDrop={onDrop}
+        >
           <div className="flex items-center justify-between gap-2">
             <label htmlFor="transcript" className="text-sm font-semibold">Transkrip</label>
-            <button type="button" className="text-xs text-brand-300 hover:underline" onClick={() => setTranscript(SAMPLE)}>Isi contoh</button>
+            <button type="button" className="text-xs font-semibold text-brand-300 transition hover:text-brand-200" onClick={() => setTranscript(SAMPLE)}>Isi contoh</button>
           </div>
-          <textarea id="transcript" className="input h-64 resize-y font-mono text-xs leading-relaxed" placeholder="Tempel transkrip di sini…" value={transcript} disabled={busy} onChange={(e) => setTranscript(e.target.value)} />
+          <div>
+            <textarea id="transcript" className="input h-64 resize-y font-mono text-xs leading-relaxed" placeholder="Tempel transkrip, atau seret file audio ke sini" value={transcript} disabled={busy} onChange={(e) => setTranscript(e.target.value)} />
+            <p className="mt-1 text-right text-xs tabular-nums text-slate-500">{words} kata</p>
+          </div>
+          {recorder.recording && <Waveform stream={recorder.stream} />}
           <div className="flex gap-2">
             <button type="button" className={`${recorder.recording ? "btn-danger" : "btn-ghost"} flex-1`} disabled={busy} onClick={recorder.recording ? recorder.stop : recorder.start}>
+              <Icon name={recorder.recording ? "stop" : "mic"} />
               {recorder.recording ? `Stop (${recorder.time})` : "Rekam"}
             </button>
-            <button type="button" className="btn-ghost flex-1" disabled={busy || recorder.recording} onClick={() => fileInput.current.click()}>Upload audio</button>
+            <button type="button" className="btn-ghost flex-1" disabled={busy || recorder.recording} onClick={() => fileInput.current.click()}>
+              <Icon name="upload" />
+              Upload audio
+            </button>
             <input ref={fileInput} type="file" accept=".mp3,.wav,.webm,.m4a,.mp4,.ogg" hidden onChange={(e) => {
               if (e.target.files[0]) transcribe(e.target.files[0]);
               e.target.value = "";
             }} />
           </div>
+          {status === "upload" && <UploadProgress percent={percent} />}
           <label className="block text-sm">
-            <span className="mb-1 block text-slate-400">Tanggal rapat (untuk menghitung deadline)</span>
+            <span className="mb-1.5 block text-slate-400">Tanggal rapat (untuk menghitung deadline)</span>
             <input type="date" className="input" value={meetingDate} onChange={(e) => setMeetingDate(e.target.value)} />
           </label>
-          {status === "upload" && <p className="text-sm text-brand-300" role="status">Mentranskripsi rekaman…</p>}
           {notice && <Alert tone="warn">{notice}</Alert>}
           {error && <Alert>{error}</Alert>}
-          <button type="button" className="btn-primary w-full" disabled={busy || recorder.recording || !transcript.trim()} onClick={analyze}>
+          <button type="button" className="btn-primary w-full !py-3" disabled={busy || recorder.recording || !transcript.trim()} onClick={analyze}>
             {status === "analyze" ? "Menganalisis…" : "Analisis rapat"}
           </button>
         </section>
-        <div className="min-w-0 lg:col-span-3">
-          {analysis ? (
+        <div ref={output} className="min-w-0 lg:col-span-3">
+          {status === "analyze" ? (
+            <AnalysisProgress transcript={transcript} />
+          ) : analysis ? (
             <ResultView key={analysis.result.record_id} {...analysis} />
           ) : (
-            <p className="flex h-full min-h-64 items-center justify-center rounded-xl border border-dashed border-line p-6 text-center text-sm text-slate-400">
-              Hasil analisis akan muncul di sini.
-            </p>
+            <div className="card">
+              <EmptyState title="Hasil analisis akan muncul di sini">
+                Tempel transkrip, rekam, atau upload audio. Lalu tekan Analisis rapat.
+              </EmptyState>
+            </div>
           )}
         </div>
       </div>

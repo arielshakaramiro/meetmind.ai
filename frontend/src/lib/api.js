@@ -1,56 +1,45 @@
-// Client API tipis di atas fetch. Menyisipkan JWT & menangani error.
+// Client API tipis di atas fetch: menyisipkan JWT dan menyeragamkan error.
 const TOKEN_KEY = "aes_token";
 
 export const tokenStore = {
-  get: () =>localStorage.getItem(TOKEN_KEY),
-  set: (t) =>localStorage.setItem(TOKEN_KEY, t),
-  clear: () =>localStorage.removeItem(TOKEN_KEY),
+  get: () => localStorage.getItem(TOKEN_KEY),
+  set: (t) => localStorage.setItem(TOKEN_KEY, t),
+  clear: () => localStorage.removeItem(TOKEN_KEY),
 };
 
-class ApiError extends Error {
+export class ApiError extends Error {
   constructor(message, status) {
     super(message);
     this.status = status;
   }
 }
 
-async function request(path, { method = "GET", body, auth = true } = {}) {
-  const headers = { "Content-Type": "application/json"};
-  if (auth) {
-    const token = tokenStore.get();
-    if (token) headers.Authorization = `Bearer ${token}`;
-  }
+async function send(path, { method = "GET", body, auth = true } = {}) {
+  const isForm = body instanceof FormData;
+  const headers = isForm || !body ? {} : { "Content-Type": "application/json" };
+  const token = auth ? tokenStore.get() : null;
+  if (token) headers.Authorization = `Bearer ${token}`;
 
   const res = await fetch(`/api${path}`, {
     method,
     headers,
-    body: body ? JSON.stringify(body) : undefined,
+    body: isForm || !body ? body : JSON.stringify(body),
   });
+  if (res.ok) return res;
 
-  let data = null;
-  const text = await res.text();
-  if (text) {
-    try {
-      data = JSON.parse(text);
-    } catch {
-      data = text;
-    }
+  if (res.status === 401 && token) {
+    tokenStore.clear();
+    window.location.assign("/login");
   }
-
-  if (!res.ok) {
-    const detail =
-      (data && data.detail) || `Request gagal (${res.status})`;
-    throw new ApiError(
-      Array.isArray(detail) ? detail[0]?.msg || "Input tidak valid": detail,
-      res.status
-    );
-  }
-  return data;
+  const data = await res.json().catch(() => null);
+  const detail = data?.detail || `Request gagal (${res.status})`;
+  throw new ApiError(Array.isArray(detail) ? detail[0]?.msg || "Input tidak valid" : detail, res.status);
 }
 
-export const api = {
-  get: (p, opts) =>request(p, { ...opts, method: "GET"}),
-  post: (p, body, opts) =>request(p, { ...opts, method: "POST", body }),
-};
+const json = async (res) => (res.status === 204 ? null : res.json());
 
-export { ApiError };
+export const api = {
+  get: (path, opts) => send(path, { ...opts, method: "GET" }).then(json),
+  post: (path, body, opts) => send(path, { ...opts, method: "POST", body }).then(json),
+  stream: (path, body) => send(path, { method: "POST", body }),
+};

@@ -1,4 +1,10 @@
 // Ekspor action items ke CSV, teks Slack, kalender (.ics), dan Google Calendar.
+import { tr } from "./i18n.js";
+
+// Nilai prioritas disimpan dalam bahasa Indonesia; hanya tampilannya yang diterjemahkan.
+export const priorityLabel = (value) =>
+  ({ tinggi: tr("high", "tinggi"), sedang: tr("medium", "sedang"), rendah: tr("low", "rendah") })[value] || value;
+
 const compact = (date) => date.replaceAll("-", "");
 
 function nextDay(date) {
@@ -14,8 +20,8 @@ const csvCell = (value) => {
 };
 
 export function toCsv(items) {
-  const rows = items.map((a) => [a.priority, a.person, a.task, a.deadline, a.due_date]);
-  return [["Prioritas", "PIC", "Tugas", "Deadline", "Tanggal"], ...rows]
+  const rows = items.map((a) => [priorityLabel(a.priority), a.person, a.task, a.deadline, a.due_date]);
+  return [tr(["Priority", "Owner", "Task", "Deadline", "Date"], ["Prioritas", "PIC", "Tugas", "Deadline", "Tanggal"]), ...rows]
     .map((row) => row.map(csvCell).join(","))
     .join("\r\n");
 }

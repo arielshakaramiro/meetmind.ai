@@ -8,6 +8,7 @@ from google import genai
 from google.genai import errors, types
 from pydantic import ValidationError
 
+from app.core.i18n import tr
 from app.llm.base import LLMError, T
 
 logger = logging.getLogger(__name__)
@@ -18,8 +19,8 @@ FILE_TIMEOUT_SECONDS = 120
 def _wrap(exc: Exception) -> LLMError:
     logger.error("Panggilan Gemini gagal: %s", exc)
     if isinstance(exc, errors.APIError) and exc.code == 429:
-        return LLMError("Kuota Gemini habis. Coba lagi nanti.", quota=True)
-    return LLMError("Layanan AI sedang bermasalah. Coba lagi.")
+        return LLMError(tr("Gemini is out of quota. Try again later.", "Kuota Gemini habis. Coba lagi nanti."), quota=True)
+    return LLMError(tr("The AI service has a problem. Try again.", "Layanan AI sedang bermasalah. Coba lagi."))
 
 
 class GeminiProvider:
@@ -61,7 +62,7 @@ class GeminiProvider:
                 model=self.model, contents=[instruction, uploaded]
             )
             if not response.text:
-                raise LLMError("Rekaman tidak menghasilkan transkrip.")
+                raise LLMError(tr("The recording produced no transcript.", "Rekaman tidak menghasilkan transkrip."))
             return response.text
         except LLMError:
             raise

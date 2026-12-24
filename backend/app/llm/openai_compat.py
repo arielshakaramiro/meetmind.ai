@@ -7,6 +7,7 @@ from typing import AsyncIterator
 import httpx
 from pydantic import ValidationError
 
+from app.core.i18n import tr
 from app.llm.base import LLMError, T
 
 logger = logging.getLogger(__name__)
@@ -44,8 +45,8 @@ class OpenAICompatProvider:
     def _wrap(self, exc: Exception) -> LLMError:
         logger.error("Panggilan %s gagal: %s", self.name, exc)
         if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 429:
-            return LLMError(f"Kuota {self.name} habis. Coba lagi nanti.", quota=True)
-        return LLMError("Layanan AI sedang bermasalah. Coba lagi.")
+            return LLMError(tr(f"{self.name} is out of quota. Try again later.", f"Kuota {self.name} habis. Coba lagi nanti."), quota=True)
+        return LLMError(tr("The AI service has a problem. Try again.", "Layanan AI sedang bermasalah. Coba lagi."))
 
     def _messages(self, prompt: str, system: str) -> list[dict]:
         return [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
@@ -98,7 +99,7 @@ class OpenAICompatProvider:
         except Exception as exc:
             raise self._wrap(exc) from exc
         if not text:
-            raise LLMError("Rekaman tidak menghasilkan transkrip.")
+            raise LLMError(tr("The recording produced no transcript.", "Rekaman tidak menghasilkan transkrip."))
         return text
 
     async def stream(self, prompt: str, *, system: str) -> AsyncIterator[str]:

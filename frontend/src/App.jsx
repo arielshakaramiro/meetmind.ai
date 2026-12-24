@@ -7,8 +7,11 @@ import Dashboard from "./pages/Dashboard";
 import History from "./pages/History";
 import Login from "./pages/Login";
 import MeetMind from "./pages/MeetMind";
+import { useLang } from "./lib/i18n";
 
 export default function App() {
+  useLang(); // ganti bahasa merender ulang seluruh halaman
+
   return (
     <AuthProvider>
       <BrowserRouter>

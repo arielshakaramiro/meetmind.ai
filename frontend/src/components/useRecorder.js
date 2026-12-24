@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { tr } from "../lib/i18n";
 
 const TYPES = [["audio/webm", "webm"], ["audio/mp4", "m4a"], ["audio/ogg", "ogg"]];
 
@@ -34,7 +35,7 @@ export default function useRecorder(onDone, onError) {
       recorder.current.ondataavailable = (e) => e.data.size && chunks.push(e.data);
       recorder.current.onstop = () => {
         media.getTracks().forEach((t) => t.stop());
-        if (!discard.current) onDone(new File(chunks, `rekaman.${extension}`, { type: mimeType }));
+        if (!discard.current) onDone(new File(chunks, `${tr("recording", "rekaman")}.${extension}`, { type: mimeType }));
       };
       recorder.current.start();
       setSeconds(0);
@@ -42,7 +43,7 @@ export default function useRecorder(onDone, onError) {
       setRecording(true);
     } catch {
       media?.getTracks().forEach((t) => t.stop());
-      onError("Mikrofon tidak bisa diakses. Cek izin browser.");
+      onError(tr("Cannot access the microphone. Check your browser permission.", "Mikrofon tidak bisa diakses. Cek izin browser."));
     }
   };
 

@@ -5,6 +5,7 @@ from collections import defaultdict, deque
 from fastapi import HTTPException, Request, status
 
 from app.core.config import ON_VERCEL
+from app.core.i18n import tr
 
 _hits: dict[tuple[str, str], deque[float]] = defaultdict(deque)
 
@@ -30,7 +31,7 @@ def rate_limit(scope: str, limit: int, window_seconds: int = 60):
         if len(hits) >= limit:
             raise HTTPException(
                 status.HTTP_429_TOO_MANY_REQUESTS,
-                "Terlalu banyak permintaan, coba lagi sebentar.",
+                tr("Too many requests, try again shortly.", "Terlalu banyak permintaan, coba lagi sebentar."),
                 headers={"Retry-After": str(window_seconds)},
             )
         hits.append(now)

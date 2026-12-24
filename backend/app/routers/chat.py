@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.database import SessionLocal, get_db
 from app.core.deps import get_current_user, write_audit
+from app.core.i18n import tr
 from app.core.ratelimit import rate_limit
 from app.core.time import utcnow
 from app.llm import get_llm
@@ -29,7 +30,7 @@ def _own_thread(db: Session, thread_id: str, user: User) -> ChatThread:
         ChatThread.id == thread_id, ChatThread.user_id == user.id
     ).first()
     if not thread:
-        raise HTTPException(404, "Thread tidak ditemukan")
+        raise HTTPException(404, tr("Thread not found", "Thread tidak ditemukan"))
     return thread
 
 
@@ -71,7 +72,7 @@ def ask(
     else:
         transcript = (payload.transcript or "").strip()
         if not transcript or len(transcript) > settings.MAX_TRANSCRIPT_CHARS:
-            raise HTTPException(422, "Transkrip kosong atau terlalu panjang")
+            raise HTTPException(422, tr("The transcript is empty or too long", "Transkrip kosong atau terlalu panjang"))
         thread = ChatThread(
             id=str(uuid.uuid4()), user_id=current.id, app_slug=APP_SLUG,
             title=payload.question[:50], context_data=json.dumps({"transcript_text": transcript}),
@@ -96,7 +97,7 @@ def ask(
             yield _sse("error", text=answer)
         except Exception:
             logger.exception("Stream chat gagal")
-            failed, answer = True, "Terjadi kesalahan. Coba lagi."
+            failed, answer = True, tr("Something went wrong. Try again.", "Terjadi kesalahan. Coba lagi.")
             yield _sse("error", text=answer)
         finally:
             # Session request sudah ditutup saat stream berjalan.

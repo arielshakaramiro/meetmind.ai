@@ -5,13 +5,14 @@ Menggabungkan auth, RBAC, audit, dashboard, dan service MeetMind.
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from sqlalchemy import text
 
 from app.core.config import settings
 from app.core.database import Base, SessionLocal, engine
+from app.core.i18n import set_language
 from app.core.security import hash_password
 from app.models.user import User, UserRole
 
@@ -66,6 +67,12 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.middleware("http")
+async def language(request: Request, call_next):
+    set_language(request.headers.get("accept-language"))
+    return await call_next(request)
+
 
 # Semua router di-mount di bawah /api
 app.include_router(auth.router, prefix=settings.API_PREFIX)

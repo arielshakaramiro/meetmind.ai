@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import get_current_user, write_audit
+from app.core.i18n import tr
 from app.core.ratelimit import rate_limit
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models.user import User, UserRole
@@ -19,7 +20,7 @@ def register(payload: UserRegister, request: Request, db: Session = Depends(get_
     if existing:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Email sudah terdaftar",
+            detail=tr("Email is already registered", "Email sudah terdaftar"),
         )
 
     user = User(
@@ -45,12 +46,12 @@ def login(payload: UserLogin, request: Request, db: Session = Depends(get_db)):
         write_audit(db, "login_failed", detail=payload.email, request=request)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Email atau password salah",
+            detail=tr("Wrong email or password", "Email atau password salah"),
         )
     if not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Akun dinonaktifkan",
+            detail=tr("This account is disabled", "Akun dinonaktifkan"),
         )
 
     write_audit(db, "login", user=user, request=request)

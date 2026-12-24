@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { locale, tr } from "../lib/i18n";
 
 export function PageHeader({ title, description, children }) {
   return (
@@ -28,6 +29,7 @@ export function Alert({ tone = "error", children }) {
 export function Tabs({ tabs, active, onChange, label }) {
   const list = useRef(null);
   const [bar, setBar] = useState({ left: 0, width: 0 });
+  const labels = tabs.map(([, text]) => text).join("|");
 
   useLayoutEffect(() => {
     const measure = () => {
@@ -38,7 +40,7 @@ export function Tabs({ tabs, active, onChange, label }) {
     document.fonts?.ready.then(() => list.current && measure());
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, [active, tabs.length]);
+  }, [active, labels]);
 
   const onKeyDown = (e) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
@@ -87,7 +89,7 @@ export function CountUp({ value }) {
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [value]);
-  return shown.toLocaleString("id-ID");
+  return shown.toLocaleString(locale());
 }
 
 export function EmptyState({ title, children }) {
@@ -101,7 +103,7 @@ export function EmptyState({ title, children }) {
 
 export function Skeleton({ rows = 3 }) {
   return (
-    <div className="space-y-3 p-5" role="status" aria-label="Memuat">
+    <div className="space-y-3 p-5" role="status" aria-label={tr("Loading", "Memuat")}>
       {Array.from({ length: rows }, (_, i) => (
         <span key={i} className="skeleton h-4" style={{ width: `${92 - (i % 3) * 18}%` }} />
       ))}

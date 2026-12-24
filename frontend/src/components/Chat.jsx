@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Icon from "./icons";
 import { api } from "../lib/api";
 import { readEvents } from "../lib/sse";
+import { tr } from "../lib/i18n";
 
 export default function Chat({ transcript }) {
   const [threadId, setThreadId] = useState(null);
@@ -43,7 +44,7 @@ export default function Chat({ transcript }) {
       <div ref={log} className="flex-1 space-y-3 overflow-y-auto pb-3" aria-live="polite">
         {!messages.length && (
           <p className="pt-24 text-center text-sm text-slate-400">
-            Tanyakan isi rapat, misalnya “Siapa yang pegang backend?”
+            {tr("Ask about the meeting, for example “Who owns the backend?”", "Tanyakan isi rapat, misalnya “Siapa yang pegang backend?”")}
           </p>
         )}
         {messages.map((m, i) => (
@@ -54,7 +55,7 @@ export default function Chat({ transcript }) {
             }`}
           >
             {m.text || (
-              <span className="flex gap-1 py-1.5 text-slate-400" aria-label="Mengetik">
+              <span className="flex gap-1 py-1.5 text-slate-400" aria-label={tr("Typing", "Mengetik")}>
                 <span className="dot" />
                 <span className="dot" style={{ animationDelay: ".15s" }} />
                 <span className="dot" style={{ animationDelay: ".3s" }} />
@@ -64,8 +65,8 @@ export default function Chat({ transcript }) {
         ))}
       </div>
       <form onSubmit={ask} className="flex gap-2 border-t border-white/[.07] pt-3">
-        <input className="input flex-1" aria-label="Pertanyaan" placeholder="Tanyakan sesuatu…" value={question} maxLength={2000} onChange={(e) => setQuestion(e.target.value)} />
-        <button className="btn-primary" disabled={asking || !question.trim()}><Icon name="send" />Kirim</button>
+        <input className="input flex-1" aria-label={tr("Question", "Pertanyaan")} placeholder={tr("Ask something…", "Tanyakan sesuatu…")} value={question} maxLength={2000} onChange={(e) => setQuestion(e.target.value)} />
+        <button className="btn-primary" disabled={asking || !question.trim()}><Icon name="send" />{tr("Send", "Kirim")}</button>
       </form>
     </div>
   );

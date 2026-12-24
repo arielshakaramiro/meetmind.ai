@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import Icon from "./icons";
 
 const SPEAKER = /^\s*(?:\[[\d:]+\]\s*)?([^\W\d_][\w .'-]{0,39}?)\s*:\s/u;
-// Server tidak mengirim progres, jadi langkah AI berganti berdasarkan waktu dan
-// langkah terakhir baru selesai ketika hasilnya benar-benar datang.
-const STAGES = ["Membaca transkrip", "Menyusun ringkasan", "Mencari keputusan", "Membagi action items"];
-const STAGE_SECONDS = [1, 4, 7];
+// Hanya tahap yang benar-benar terjadi yang dicentang: server menjawab sekali di akhir,
+// jadi bagian-bagian hasil ditampilkan sedang dikerjakan bersamaan.
+const STEPS = ["Transkrip terkirim", "AI membaca dan menyusun hasil", "Hasil ditampilkan"];
+const OUTPUTS = ["Ringkasan", "Keputusan", "Action items", "Pembicara"];
 
 function useSeconds() {
   const [seconds, setSeconds] = useState(0);
@@ -18,7 +18,7 @@ function useSeconds() {
 
 export function AnalysisProgress({ transcript }) {
   const seconds = useSeconds();
-  const stage = STAGE_SECONDS.filter((s) => seconds >= s).length;
+  const stage = 1;
   const lines = transcript.split("\n").filter((l) => l.trim());
   const words = transcript.trim().split(/\s+/).length;
   const speakers = new Set(lines.map((l) => l.match(SPEAKER)?.[1]).filter(Boolean)).size;
@@ -38,9 +38,9 @@ export function AnalysisProgress({ transcript }) {
         <div className="scan pointer-events-none absolute inset-x-0 h-12 border-b border-brand-400 bg-gradient-to-b from-transparent to-brand-400/20" />
       </div>
       <ol className="space-y-2.5" role="status">
-        {STAGES.map((label, i) => (
-          <li key={label} className={`flex items-center gap-3 text-sm transition ${i > stage ? "text-slate-600" : i === stage ? "text-white" : "text-slate-400"}`}>
-            <span className={`flex h-5 w-5 items-center justify-center rounded-full border transition ${i < stage ? "border-brand-500 bg-brand-500 text-white" : i === stage ? "border-brand-400" : "border-white/10"}`}>
+        {STEPS.map((label, i) => (
+          <li key={label} className={`flex items-center gap-3 text-sm ${i > stage ? "text-slate-500" : i === stage ? "text-white" : "text-slate-400"}`}>
+            <span className={`flex h-5 w-5 items-center justify-center rounded-full border ${i < stage ? "border-brand-500 bg-brand-500 text-white" : i === stage ? "border-brand-400" : "border-white/10"}`}>
               {i < stage && <Icon name="check" className="h-3 w-3" />}
               {i === stage && <span className="dot text-brand-400" />}
             </span>
@@ -48,6 +48,15 @@ export function AnalysisProgress({ transcript }) {
           </li>
         ))}
       </ol>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-hidden="true">
+        {OUTPUTS.map((name, i) => (
+          <div key={name} className="space-y-2 rounded-xl border border-white/[.07] p-3">
+            <p className="text-xs text-slate-400">{name}</p>
+            <span className="skeleton h-2 w-full" style={{ animationDelay: `${i * 0.2}s` }} />
+            <span className="skeleton h-2 w-2/3" style={{ animationDelay: `${i * 0.2 + 0.1}s` }} />
+          </div>
+        ))}
+      </div>
       {seconds >= 20 && <p className="enter text-sm text-slate-400">Transkrip panjang butuh waktu lebih lama. Halaman ini jangan ditutup dulu.</p>}
     </section>
   );

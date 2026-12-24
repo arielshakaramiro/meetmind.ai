@@ -6,16 +6,47 @@
   :root { color-scheme: dark; }
   html { @apply bg-ink; }
   body { @apply font-sans text-slate-200 antialiased; }
+  h1, h2, h3 { text-wrap: balance; }
+  ::selection { @apply bg-brand-500/40 text-white; }
   :focus-visible { @apply outline outline-2 outline-offset-2 outline-brand-400; }
 }
 
 @layer components {
-  .card { @apply rounded-xl border border-line bg-panel/90 p-5; }
-  .input { @apply w-full rounded-lg border border-line bg-ink px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-brand-400; }
-  .btn-primary, .btn-ghost, .btn-danger {
-    @apply inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50;
+  .card {
+    @apply rounded-2xl border border-white/[.07] bg-panel/90 p-5;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .04), 0 24px 48px -32px rgb(0 0 0 / .9);
   }
-  .btn-primary { @apply bg-brand-600 text-white hover:bg-brand-500; }
-  .btn-ghost { @apply border border-line text-slate-200 hover:bg-white/5; }
+  .card-link { @apply transition duration-200 hover:-translate-y-0.5 hover:border-brand-400/40; }
+  .input {
+    @apply w-full rounded-[10px] border border-white/10 bg-ink/80 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 transition hover:border-white/20 focus:border-brand-400;
+  }
+  .btn-primary, .btn-ghost, .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-[10px] px-4 py-2.5 text-sm font-semibold transition duration-150 active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100;
+  }
+  .btn-primary { @apply bg-brand-600 text-white hover:bg-brand-500 disabled:hover:bg-brand-600; box-shadow: inset 0 1px 0 rgb(255 255 255 / .18); }
+  .btn-ghost { @apply border border-white/10 bg-white/[.02] text-slate-200 hover:border-white/20 hover:bg-white/[.06]; }
   .btn-danger { @apply bg-rose-600 text-white hover:bg-rose-500; }
+  .row-link { @apply flex w-full items-center gap-3 px-5 py-3.5 text-left text-sm transition hover:bg-white/[.04]; }
+  .skeleton { @apply block rounded-md bg-white/[.06]; animation: pulse-soft 1.4s ease-in-out infinite; }
+  .enter { animation: enter .32s cubic-bezier(.2, .7, .2, 1) backwards; }
+  .stagger > * { animation: enter .36s cubic-bezier(.2, .7, .2, 1) backwards; }
+  .stagger > :nth-child(2) { animation-delay: .06s; }
+  .stagger > :nth-child(3) { animation-delay: .12s; }
+  .stagger > :nth-child(4) { animation-delay: .18s; }
+  .stagger > :nth-child(5) { animation-delay: .24s; }
+  .stagger > :nth-child(n + 6) { animation-delay: .3s; }
+  .grow-x { transform-origin: left; animation: grow-x .7s cubic-bezier(.2, .7, .2, 1) backwards; }
+  .scan { animation: scan 2.4s cubic-bezier(.45, 0, .55, 1) infinite; }
+  .indeterminate { animation: indeterminate 1.3s ease-in-out infinite; }
+  .dot { @apply inline-block h-1.5 w-1.5 rounded-full bg-current; animation: pulse-soft 1s ease-in-out infinite; }
+}
+
+@keyframes enter { from { opacity: 0; transform: translateY(8px); } }
+@keyframes grow-x { from { transform: scaleX(0); } }
+@keyframes pulse-soft { 50% { opacity: .35; } }
+@keyframes scan { 0% { top: 0; } 50% { top: calc(100% - 3rem); } 100% { top: 0; } }
+@keyframes indeterminate { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

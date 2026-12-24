@@ -24,8 +24,8 @@ export default function Dashboard() {
       <div className="grid gap-4 sm:grid-cols-3">
         {cards.map(([label, value]) => (
           <div key={label} className="card">
-            <p className="text-sm text-slate-400">{label}</p>
-            <p className="mt-1 text-3xl font-bold text-white">{value ?? "—"}</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-brand-400">{label}</p>
+            <p className="mt-1 font-mono text-4xl text-white">{value ?? "—"}</p>
           </div>
         ))}
       </div>

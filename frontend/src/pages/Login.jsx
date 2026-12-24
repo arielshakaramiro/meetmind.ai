@@ -38,7 +38,7 @@ export default function Login({ mode = "login" }) {
       <div className="w-full max-w-sm">
         <div className="mb-6 text-center">
           <img src="/favicon.svg" alt="" className="mx-auto mb-3 h-14 w-14" />
-          <h1 className="text-2xl font-bold text-white">MeetMind.AI</h1>
+          <h1 className="font-display text-3xl font-bold text-white">MEETMIND<span className="text-brand-400">.AI</span></h1>
           <p className="mt-1 text-sm text-slate-400">{isRegister ? "Buat akun baru" : "Masuk ke akun kamu"}</p>
         </div>
         <form onSubmit={submit} className="card space-y-4">

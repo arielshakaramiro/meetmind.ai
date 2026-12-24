@@ -1,7 +1,7 @@
 export function PageHeader({ title, description }) {
   return (
     <header>
-      <h1 className="text-2xl font-bold text-white">{title}</h1>
+      <h1 className="font-display text-2xl font-bold uppercase tracking-wide text-white">{title}</h1>
       {description && <p className="mt-1 text-sm text-slate-400">{description}</p>}
     </header>
   );

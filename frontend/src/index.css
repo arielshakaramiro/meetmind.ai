@@ -5,6 +5,11 @@
 @layer base {
   :root { color-scheme: dark; }
   body { @apply bg-ink font-sans text-slate-200 antialiased; }
+  body {
+    background-image: linear-gradient(rgb(26 122 255 / 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(26 122 255 / 0.04) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
   :focus-visible { @apply outline outline-2 outline-offset-2 outline-brand-400; }
 }
 

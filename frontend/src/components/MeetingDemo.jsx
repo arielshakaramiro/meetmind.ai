@@ -40,7 +40,6 @@ export default function MeetingDemo() {
   }, [paused]);
 
   const spoken = Math.min(step, LINES.length);
-  const found = RESULTS.filter(([after]) => step >= after);
 
   return (
     <figure className="overflow-hidden rounded-2xl border border-white/10 bg-[#081120]/80 shadow-2xl shadow-black/60 backdrop-blur">
@@ -58,7 +57,7 @@ export default function MeetingDemo() {
 
       <ol className="space-y-2.5 px-5 py-3.5">
         {LINES.map(([time, name, english, indonesian], i) => (
-          <li key={time} className={`flex items-start gap-3 transition-all duration-500 ${i < spoken ? "" : "translate-y-1 opacity-0"}`}>
+          <li key={time} className={`flex items-start gap-3 transition-all duration-500 ${i < spoken ? "" : "opacity-30"}`}>
             <Avatar name={name} />
             <div className="min-w-0">
               <p className="text-xs text-slate-500">
@@ -73,8 +72,16 @@ export default function MeetingDemo() {
       <div className="min-h-[13.5rem] border-t border-white/[.07] bg-white/[.02] px-5 py-4">
         <p className="mb-3 text-xs font-semibold text-slate-400">{tr("MeetMind results", "Hasil MeetMind")}</p>
         <ul className="space-y-2">
-          {found.map(([, kind, title, name, due]) => (
-            <li key={name} className="enter flex items-center gap-3 rounded-xl border border-white/[.07] bg-panel px-3.5 py-2.5">
+          {RESULTS.map(([after, kind, title, name, due]) => step < after ? (
+            <li key={name} aria-hidden="true" className="flex h-[3.875rem] items-center gap-3 rounded-xl border border-dashed border-white/10 px-3.5">
+              <span className="h-5 w-5 shrink-0 rounded-full border border-white/15" />
+              <span className="flex-1 space-y-2">
+                <span className="block h-2 w-1/2 rounded-full bg-white/10" />
+                <span className="block h-2 w-1/4 rounded-full bg-white/[.06]" />
+              </span>
+            </li>
+          ) : (
+            <li key={name} className="enter flex h-[3.875rem] items-center gap-3 rounded-xl border border-white/[.07] bg-panel px-3.5 py-2.5">
               <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${kind === "task" ? "bg-brand-500/25 text-brand-200" : "bg-emerald-400/20 text-emerald-200"}`}>
                 <Icon name="check" className="h-3 w-3" />
               </span>

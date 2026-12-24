@@ -4,6 +4,7 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.i18n import tr
 from app.core.security import decode_access_token
 from app.models.audit import AuditLog
 from app.models.user import User, UserRole
@@ -17,7 +18,7 @@ def get_current_user(
 ) -> User:
     credentials_exc = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Token tidak valid atau kadaluarsa",
+        detail=tr("Your session is invalid or has expired", "Token tidak valid atau kadaluarsa"),
         headers={"WWW-Authenticate": "Bearer"},
     )
     payload = decode_access_token(token)
@@ -35,7 +36,7 @@ def require_admin(current: User = Depends(get_current_user)) -> User:
     if current.role != UserRole.admin:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Akses ditolak: butuh hak admin",
+            detail=tr("Access denied: admin only", "Akses ditolak: butuh hak admin"),
         )
     return current
 

@@ -1,12 +1,14 @@
 """Coba provider berikutnya bila yang sebelumnya gagal."""
 from typing import AsyncIterator
 
+from app.core.i18n import tr
 from app.llm.base import LLMError, LLMProvider, T
 
 
 def _final_error(errors: list[LLMError]) -> LLMError:
     if all(e.quota for e in errors):
-        return LLMError("Kuota semua layanan AI habis. Coba lagi nanti.", quota=True)
+        return LLMError(tr("All AI services are out of quota. Try again later.",
+                           "Kuota semua layanan AI habis. Coba lagi nanti."), quota=True)
     return next(e for e in reversed(errors) if not e.quota)
 
 
@@ -31,7 +33,8 @@ class FallbackProvider:
     def transcribe(self, audio: bytes, mime_type: str, instruction: str) -> str:
         capable = [p for p in self.providers if getattr(p, "can_transcribe", True)]
         if not capable:
-            raise LLMError("Transkrip audio butuh GEMINI_API_KEY atau GROQ_API_KEY.")
+            raise LLMError(tr("Audio transcription needs GEMINI_API_KEY or GROQ_API_KEY.",
+                              "Transkrip audio butuh GEMINI_API_KEY atau GROQ_API_KEY."))
         return self._first_success(capable, lambda p: p.transcribe(audio, mime_type, instruction))
 
     async def stream(self, prompt: str, *, system: str) -> AsyncIterator[str]:

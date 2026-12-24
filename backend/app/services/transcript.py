@@ -1,6 +1,7 @@
 """Pengolahan transkrip yang deterministik (tanpa LLM)."""
 import re
 
+from app.core.i18n import tr
 from app.schemas.meetmind import SpeakerStat
 
 MIN_WORDS = 10
@@ -15,12 +16,15 @@ NOT_SPEAKERS = {"catatan", "agenda", "keputusan", "tanggal", "waktu", "note", "a
 def validate_transcript(text: str, max_chars: int) -> str | None:
     """Kembalikan pesan error, atau None bila valid."""
     if not text.strip():
-        return "Transkrip kosong. Masukkan teks atau upload rekaman."
+        return tr("The transcript is empty. Add text or upload a recording.",
+                  "Transkrip kosong. Masukkan teks atau upload rekaman.")
     words = len(text.split())
     if words < MIN_WORDS:
-        return f"Teks terlalu pendek ({words} kata). Minimal {MIN_WORDS} kata."
+        return tr(f"The text is too short ({words} words). Use at least {MIN_WORDS}.",
+                  f"Teks terlalu pendek ({words} kata). Minimal {MIN_WORDS} kata.")
     if len(text) > max_chars:
-        return f"Transkrip terlalu panjang (maksimal {max_chars:,} karakter)."
+        return tr(f"The transcript is too long (maximum {max_chars:,} characters).",
+                  f"Transkrip terlalu panjang (maksimal {max_chars:,} karakter).")
     return None
 
 

@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.i18n import tr
 from app.core.deps import get_current_user
 from app.models.record import AppRecord
 from app.models.user import User
@@ -47,7 +48,7 @@ def get_record(
         .first()
     )
     if not r:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Record tidak ditemukan")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=tr("Record not found", "Record tidak ditemukan"))
     return {
         "id": r.id,
         "app_slug": r.app_slug,

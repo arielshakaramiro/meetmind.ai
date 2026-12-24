@@ -18,7 +18,7 @@ def same_action(gold: dict, predicted: dict) -> bool:
 def main() -> int:
     llm = get_llm()
     if llm is None:
-        print("Isi GEMINI_API_KEY dulu; mode demo tidak bisa dievaluasi.")
+        print("Isi minimal satu API key AI dulu; mode demo tidak bisa dievaluasi.")
         return 1
     dataset = Path(__file__).with_name("dataset.jsonl").read_text(encoding="utf-8").splitlines()
     totals = {"action_items": [0, 0, 0], "decisions": [0, 0, 0]}  # hits, gold, predicted
@@ -40,7 +40,7 @@ def main() -> int:
             totals[key][1] += len(case[key])
             totals[key][2] += len(predictions[key])
     report = {
-        "model": settings.GEMINI_MODEL,
+        "model": settings.llm_models,
         "cases": len(dataset) - len(failed),
         "failed": failed,
         **{key: scores(*values) for key, values in totals.items()},

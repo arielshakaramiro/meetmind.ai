@@ -5,7 +5,10 @@ import httpx
 import pytest
 from pydantic import BaseModel
 
+from app.core.config import settings
+from app.llm import build_providers
 from app.llm.base import LLMError
+from app.llm.fallback import FallbackProvider
 from app.llm.openai_compat import OpenAICompatProvider
 
 
@@ -80,3 +83,76 @@ def test_transcribe_formats_segments_with_timestamps():
     llm = provider(lambda _: httpx.Response(200, json=payload), transcribe_model="whisper")
 
     assert llm.transcribe(b"x", "audio/mpeg", "abaikan") == "[00:00] halo\n[01:05] dunia"
+
+
+class Stub:
+    can_transcribe = True
+
+    def __init__(self, error=None, chunks=("a",), fail_after=None):
+        self.error, self.chunks, self.fail_after = error, chunks, fail_after
+        self.calls = 0
+
+    def _run(self):
+        self.calls += 1
+        if self.error:
+            raise self.error
+
+    def generate_structured(self, prompt, schema, *, system):
+        self._run()
+        return schema(value="ok")
+
+    def transcribe(self, audio, mime_type, instruction):
+        self._run()
+        return "teks"
+
+    async def stream(self, prompt, *, system):
+        self._run()
+        for chunk in self.chunks:
+            yield chunk
+        if self.fail_after:
+            raise self.fail_after
+
+
+def test_fallback_uses_next_provider_after_failure():
+    first, second = Stub(error=LLMError("kuota", quota=True)), Stub()
+
+    result = FallbackProvider([first, second]).generate_structured("h", Answer, system="s")
+
+    assert (result.value, first.calls, second.calls) == ("ok", 1, 1)
+
+
+def test_fallback_reports_quota_only_when_all_are_out_of_quota():
+    quota, broken = LLMError("kuota", quota=True), LLMError("rusak")
+
+    with pytest.raises(LLMError) as mixed:
+        FallbackProvider([Stub(error=quota), Stub(error=broken)]).transcribe(b"x", "audio/wav", "i")
+    with pytest.raises(LLMError) as exhausted:
+        FallbackProvider([Stub(error=quota), Stub(error=quota)]).transcribe(b"x", "audio/wav", "i")
+
+    assert (mixed.value.quota, exhausted.value.quota) == (False, True)
+
+
+def test_transcribe_skips_providers_without_audio_support():
+    text_only = Stub()
+    text_only.can_transcribe = False
+
+    assert FallbackProvider([text_only, Stub()]).transcribe(b"x", "audio/wav", "i") == "teks"
+    assert text_only.calls == 0
+
+
+def test_stream_falls_back_before_first_token_only():
+    broken = LLMError("putus")
+    early = FallbackProvider([Stub(error=broken), Stub(chunks=("b",))])
+    late = FallbackProvider([Stub(chunks=("a",), fail_after=broken), Stub(chunks=("b",))])
+
+    assert collect(early.stream("h", system="s")) == ["b"]
+    with pytest.raises(LLMError):
+        collect(late.stream("h", system="s"))
+
+
+def test_providers_follow_configured_keys(monkeypatch):
+    monkeypatch.setattr(settings, "GROQ_API_KEY", "g")
+    monkeypatch.setattr(settings, "OPENROUTER_API_KEY", "o")
+
+    assert not settings.demo_mode
+    assert [p.name for p in build_providers()] == ["Groq", "OpenRouter"]

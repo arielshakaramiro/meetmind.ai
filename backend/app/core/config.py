@@ -29,8 +29,14 @@ class Settings(BaseSettings):
 
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
 
-    GEMINI_API_KEY: str = ""  # kosong = mode demo
+    # Semua key kosong = mode demo. Urutan cadangan: Gemini, Groq, OpenRouter.
+    GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-3.5-flash"
+    GROQ_API_KEY: str = ""
+    GROQ_MODEL: str = "openai/gpt-oss-120b"
+    GROQ_TRANSCRIBE_MODEL: str = "whisper-large-v3"
+    OPENROUTER_API_KEY: str = ""
+    OPENROUTER_MODEL: str = "openrouter/free"
 
     MAX_AUDIO_MB: int = 25
     MAX_TRANSCRIPT_CHARS: int = 200_000
@@ -40,6 +46,16 @@ class Settings(BaseSettings):
 
     # Folder hasil `npm run build`; diisi di image Docker.
     STATIC_DIR: str = ""
+
+    @property
+    def llm_models(self) -> str:
+        """Model yang aktif, sesuai urutan cadangan."""
+        pairs = (
+            (self.GEMINI_API_KEY, self.GEMINI_MODEL),
+            (self.GROQ_API_KEY, self.GROQ_MODEL),
+            (self.OPENROUTER_API_KEY, self.OPENROUTER_MODEL),
+        )
+        return ", ".join(model for key, model in pairs if key)
 
     @property
     def max_audio_mb(self) -> int:
@@ -56,7 +72,7 @@ class Settings(BaseSettings):
 
     @property
     def demo_mode(self) -> bool:
-        return not self.GEMINI_API_KEY
+        return not (self.GEMINI_API_KEY or self.GROQ_API_KEY or self.OPENROUTER_API_KEY)
 
     def secure(self) -> "Settings":
         """Tolak secret lemah di production; buat key acak saat development."""

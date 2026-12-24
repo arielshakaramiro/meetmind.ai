@@ -6,6 +6,8 @@ os.environ.update(
     DATABASE_URL=f"sqlite:///{tempfile.mkdtemp()}/test.db",
     SECRET_KEY="test-secret-key-that-is-long-enough-000",
     GEMINI_API_KEY="",
+    GROQ_API_KEY="",
+    OPENROUTER_API_KEY="",
     APP_ENV="development",
     ADMIN_EMAIL="admin@example.com",
     ADMIN_PASSWORD="admin123",

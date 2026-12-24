@@ -42,7 +42,7 @@ Tanpa `GEMINI_API_KEY` aplikasi berjalan dalam **mode demo**: hasil analisis ada
 | `GEMINI_MODEL` | Default `gemini-3.5-flash` |
 | `SECRET_KEY` | Wajib (32+ karakter) bila `APP_ENV=production` |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Akun admin pertama. Password demo ditolak di production |
-| `DATABASE_URL` | Default SQLite. PostgreSQL: `pip install -r requirements-postgres.txt`, lalu `postgresql+psycopg://...` |
+| `DATABASE_URL` | Default SQLite. PostgreSQL: isi connection string `postgresql://...` |
 
 ## Deploy dengan Docker
 
@@ -54,6 +54,21 @@ docker compose up --build
 ```
 
 Buka <http://localhost:8000>. Untuk akses publik, pasang di belakang HTTPS. Rate limit disimpan di memori, jadi berlaku untuk satu proses.
+
+## Deploy ke Vercel
+
+`vercel.json` menjalankan frontend dan API sebagai dua service dalam satu project (Framework Preset: Services).
+Isi environment variable berikut di dashboard Vercel:
+
+| Nama | Isi |
+| --- | --- |
+| `APP_ENV` | `production` |
+| `DATABASE_URL` | connection string Postgres mode pooler (Supabase: Transaction pooler, port 6543) |
+| `SECRET_KEY` | string acak minimal 32 karakter |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | akun admin pertama |
+| `GEMINI_API_KEY` | kosongkan untuk mode demo |
+
+Batasan di Vercel: upload audio maksimal 4 MB, dan rate limit berlaku per instance.
 
 ## Test
 

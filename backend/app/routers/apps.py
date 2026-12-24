@@ -54,10 +54,10 @@ def upload_audio(
     mime = AUDIO_TYPES.get(PurePath(file.filename or "").suffix.lower())
     if not mime:
         raise HTTPException(415, f"Format harus salah satu dari: {', '.join(AUDIO_TYPES)}")
-    limit = settings.MAX_AUDIO_MB * 1024 * 1024
+    limit = settings.max_audio_mb * 1024 * 1024
     content = file.file.read(limit + 1)
     if len(content) > limit:
-        raise HTTPException(413, f"Ukuran maksimal {settings.MAX_AUDIO_MB} MB")
+        raise HTTPException(413, f"Ukuran maksimal {settings.max_audio_mb} MB")
     if not content:
         raise HTTPException(422, "File kosong")
     if llm is None:

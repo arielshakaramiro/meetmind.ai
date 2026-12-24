@@ -1,5 +1,7 @@
 """Konfigurasi terpusat. Semua nilai bisa di-override lewat environment / .env."""
 import logging
+import os
+import re
 import secrets
 from functools import lru_cache
 
@@ -8,6 +10,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 logger = logging.getLogger(__name__)
 
 DEMO_ADMIN_PASSWORD = "admin123"
+ON_VERCEL = bool(os.environ.get("VERCEL"))
+# Vercel membatasi body request 4,5 MB.
+VERCEL_MAX_AUDIO_MB = 4
 
 
 class Settings(BaseSettings):
@@ -35,6 +40,15 @@ class Settings(BaseSettings):
 
     # Folder hasil `npm run build`; diisi di image Docker.
     STATIC_DIR: str = ""
+
+    @property
+    def max_audio_mb(self) -> int:
+        return min(self.MAX_AUDIO_MB, VERCEL_MAX_AUDIO_MB) if ON_VERCEL else self.MAX_AUDIO_MB
+
+    @property
+    def sqlalchemy_url(self) -> str:
+        """URL Postgres dari penyedia hosting diarahkan ke driver psycopg 3."""
+        return re.sub(r"^postgres(ql)?://", "postgresql+psycopg://", self.DATABASE_URL)
 
     @property
     def cors_origins_list(self) -> list[str]:

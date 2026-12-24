@@ -5,6 +5,7 @@ const TYPES = [["audio/webm", "webm"], ["audio/mp4", "m4a"], ["audio/ogg", "ogg"
 export default function useRecorder(onDone, onError) {
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
+  const [stream, setStream] = useState(null);
   const recorder = useRef(null);
   const discard = useRef(false);
 
@@ -24,31 +25,33 @@ export default function useRecorder(onDone, onError) {
   }, []);
 
   const start = async () => {
-    let stream;
+    let media;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      media = await navigator.mediaDevices.getUserMedia({ audio: true });
       const [mimeType, extension] = TYPES.find(([t]) => MediaRecorder.isTypeSupported(t));
       const chunks = [];
-      recorder.current = new MediaRecorder(stream, { mimeType });
+      recorder.current = new MediaRecorder(media, { mimeType });
       recorder.current.ondataavailable = (e) => e.data.size && chunks.push(e.data);
       recorder.current.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
+        media.getTracks().forEach((t) => t.stop());
         if (!discard.current) onDone(new File(chunks, `rekaman.${extension}`, { type: mimeType }));
       };
       recorder.current.start();
       setSeconds(0);
+      setStream(media);
       setRecording(true);
     } catch {
-      stream?.getTracks().forEach((t) => t.stop());
+      media?.getTracks().forEach((t) => t.stop());
       onError("Mikrofon tidak bisa diakses. Cek izin browser.");
     }
   };
 
   const stop = () => {
     recorder.current?.stop();
+    setStream(null);
     setRecording(false);
   };
 
   const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-  return { recording, time, start, stop };
+  return { recording, time, stream, start, stop };
 }

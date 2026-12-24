@@ -26,20 +26,39 @@ async function send(path, { method = "GET", body, auth = true } = {}) {
     body: isForm || !body ? body : JSON.stringify(body),
   });
   if (res.ok) return res;
+  throw toError(res.status, await res.json().catch(() => null), token);
+}
 
-  if (res.status === 401 && token) {
+function toError(status, data, token) {
+  if (status === 401 && token) {
     tokenStore.clear();
     window.location.assign("/login");
   }
-  const data = await res.json().catch(() => null);
-  const fallback = res.status === 413 ? "File terlalu besar untuk diupload." : `Request gagal (${res.status})`;
+  const fallback = status === 413 ? "File terlalu besar untuk diupload." : `Request gagal (${status})`;
   const detail = data?.detail || fallback;
-  throw new ApiError(Array.isArray(detail) ? detail[0]?.msg || "Input tidak valid" : detail, res.status);
+  return new ApiError(Array.isArray(detail) ? detail[0]?.msg || "Input tidak valid" : detail, status);
 }
 
 const json = async (res) => (res.status === 204 ? null : res.json());
 
+// XHR dipakai karena fetch tidak melaporkan progres unggahan.
+function upload(path, form, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const token = tokenStore.get();
+    xhr.open("POST", `/api${path}`);
+    if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    xhr.responseType = "json";
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(Math.round((e.loaded / e.total) * 100));
+    xhr.upload.onload = () => onProgress(100);
+    xhr.onload = () => (xhr.status < 300 ? resolve(xhr.response) : reject(toError(xhr.status, xhr.response, token)));
+    xhr.onerror = () => reject(new ApiError("Koneksi terputus. Coba lagi.", 0));
+    xhr.send(form);
+  });
+}
+
 export const api = {
+  upload,
   get: (path, opts) => send(path, { ...opts, method: "GET" }).then(json),
   post: (path, body, opts) => send(path, { ...opts, method: "POST", body }).then(json),
   stream: (path, body) => send(path, { method: "POST", body }),

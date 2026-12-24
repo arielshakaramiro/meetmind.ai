@@ -81,7 +81,7 @@ export default function Layout() {
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-slate-100">{name}</p>
-            <p className="truncate text-xs text-slate-500">{user.email}</p>
+            <p className="truncate text-xs text-slate-500" title={user.email}>{user.email}</p>
           </div>
           <button type="button" className="btn-ghost !p-2 hover:!text-rose-300" aria-label="Keluar" title="Keluar" onClick={() => { logout(); navigate("/login"); }}>
             <Icon name="logout" />

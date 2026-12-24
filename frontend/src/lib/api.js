@@ -32,7 +32,8 @@ async function send(path, { method = "GET", body, auth = true } = {}) {
     window.location.assign("/login");
   }
   const data = await res.json().catch(() => null);
-  const detail = data?.detail || `Request gagal (${res.status})`;
+  const fallback = res.status === 413 ? "File terlalu besar untuk diupload." : `Request gagal (${res.status})`;
+  const detail = data?.detail || fallback;
   throw new ApiError(Array.isArray(detail) ? detail[0]?.msg || "Input tidak valid" : detail, res.status);
 }
 

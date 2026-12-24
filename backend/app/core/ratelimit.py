@@ -4,6 +4,8 @@ from collections import defaultdict, deque
 
 from fastapi import HTTPException, Request, status
 
+from app.core.config import ON_VERCEL
+
 _hits: dict[tuple[str, str], deque[float]] = defaultdict(deque)
 
 
@@ -11,9 +13,16 @@ def reset() -> None:
     _hits.clear()
 
 
+def client_ip(request: Request) -> str:
+    # Di Vercel koneksi datang dari proxy; header ini diisi ulang oleh Vercel.
+    if ON_VERCEL and (forwarded := request.headers.get("x-forwarded-for")):
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
 def rate_limit(scope: str, limit: int, window_seconds: int = 60):
     def dependency(request: Request) -> None:
-        key = (scope, request.client.host if request.client else "unknown")
+        key = (scope, client_ip(request))
         now = time.monotonic()
         hits = _hits[key]
         while hits and now - hits[0] > window_seconds:

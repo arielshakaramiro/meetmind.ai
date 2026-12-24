@@ -2,6 +2,7 @@ import json
 
 import pytest
 
+from app.core import ratelimit
 from app.core.config import Settings
 from app.llm.base import LLMError
 from tests.conftest import FakeLLM
@@ -89,3 +90,20 @@ def test_production_refuses_weak_secrets():
     with pytest.raises(RuntimeError):
         Settings(_env_file=None, APP_ENV="production", SECRET_KEY="k" * 40,
                  ADMIN_PASSWORD="admin123").secure()
+
+
+def test_client_ip_uses_forwarded_header_only_on_vercel(monkeypatch):
+    from types import SimpleNamespace
+
+    request = SimpleNamespace(
+        headers={"x-forwarded-for": "203.0.113.7, 10.0.0.1"}, client=SimpleNamespace(host="10.0.0.1")
+    )
+    monkeypatch.setattr(ratelimit, "ON_VERCEL", False)
+    assert ratelimit.client_ip(request) == "10.0.0.1"
+    monkeypatch.setattr(ratelimit, "ON_VERCEL", True)
+    assert ratelimit.client_ip(request) == "203.0.113.7"
+
+
+def test_postgres_url_uses_psycopg_driver():
+    for url in ("postgres://u@h/db", "postgresql://u@h/db"):
+        assert Settings(DATABASE_URL=url).sqlalchemy_url == "postgresql+psycopg://u@h/db"

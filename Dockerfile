@@ -7,8 +7,8 @@ RUN npm run build
 
 FROM python:3.12-slim
 WORKDIR /app
-COPY backend/requirements.txt backend/requirements-postgres.txt ./
-RUN pip install --no-cache-dir -r requirements-postgres.txt
+COPY backend/requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/app ./app
 COPY --from=web /web/dist ./static
 RUN useradd --create-home app && mkdir /data && chown app /data

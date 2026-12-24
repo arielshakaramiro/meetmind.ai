@@ -8,6 +8,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from sqlalchemy import text
 
 from app.core.config import settings
 from app.core.database import Base, SessionLocal, engine
@@ -19,9 +20,22 @@ from app.models import audit, record, user, chat  # noqa: F401
 from app.routers import admin, apps, auth, records, chat as chat_router
 
 
+def enable_row_level_security() -> None:
+    """Tutup akses tabel lewat API publik penyedia Postgres (mis. Supabase).
+
+    Aplikasi terhubung sebagai pemilik tabel, jadi tidak terpengaruh.
+    """
+    if engine.dialect.name != "postgresql":
+        return
+    with engine.begin() as conn:
+        for table in Base.metadata.sorted_tables:
+            conn.execute(text(f'ALTER TABLE "{table.name}" ENABLE ROW LEVEL SECURITY'))
+
+
 def init_db() -> None:
     """Buat tabel & bootstrap akun admin default bila belum ada."""
     Base.metadata.create_all(bind=engine)
+    enable_row_level_security()
     db = SessionLocal()
     try:
         admin_exists = db.query(User).filter(User.email == settings.ADMIN_EMAIL).first()

@@ -1,2 +1,0 @@
--r requirements.txt
-psycopg[binary]==3.3.11

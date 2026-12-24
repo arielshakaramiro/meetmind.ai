@@ -1,46 +1,32 @@
-from pydantic import BaseModel, Field
-from datetime import datetime
-from typing import Any, List
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.core.time import UtcDatetime
 
 
 class ChatMessageOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     role: str
     content: str
-    structured_data: str | None = None
     is_error: bool = False
-    created_at: datetime
-
-    class Config:
-        from_attributes = True
-
-
-class ChatThreadOut(BaseModel):
-    id: str
-    app_slug: str
-    title: str
-    context_data: str | None = None
-    created_at: datetime
-    updated_at: datetime
-    messages: List[ChatMessageOut] = []
-
-    class Config:
-        from_attributes = True
+    created_at: UtcDatetime
 
 
 class ChatThreadListOut(BaseModel):
-    id: str
-    app_slug: str
-    title: str
-    created_at: datetime
-    updated_at: datetime
+    model_config = ConfigDict(from_attributes=True)
 
-    class Config:
-        from_attributes = True
+    id: str
+    title: str
+    created_at: UtcDatetime
+    updated_at: UtcDatetime
+
+
+class ChatThreadOut(ChatThreadListOut):
+    messages: list[ChatMessageOut] = []
 
 
 class ChatAskRequest(BaseModel):
-    thread_id: str | None = None  # Jika null, buat thread baru
-    app_slug: str = Field(...)    # legaleasy, datatalk
-    context_data: str | None = None # e.g. JSON {"document_text": "..."} atau {"session_id": "..."}
-    question: str = Field(min_length=1)
+    thread_id: str | None = None  # null = thread baru
+    transcript: str | None = None  # wajib untuk thread baru
+    question: str = Field(min_length=1, max_length=2000)

@@ -1,141 +1,109 @@
+"""Tanya jawab streaming (Server-Sent Events)."""
 import json
+import logging
 import uuid
-from typing import AsyncGenerator
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.database import get_db
+from app.core.database import SessionLocal, get_db
 from app.core.deps import get_current_user, write_audit
+from app.core.ratelimit import rate_limit
+from app.core.time import utcnow
+from app.llm import get_llm
+from app.llm.base import LLMError, LLMProvider
 from app.models.chat import ChatMessage, ChatThread
 from app.models.user import User
 from app.schemas.chat import ChatAskRequest, ChatThreadListOut, ChatThreadOut
-from app.services import meetmind_service
+from app.services import chat as chat_service
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/chat", tags=["chat"])
+APP_SLUG = "meetmind"
+
+
+def _own_thread(db: Session, thread_id: str, user: User) -> ChatThread:
+    thread = db.query(ChatThread).filter(
+        ChatThread.id == thread_id, ChatThread.user_id == user.id
+    ).first()
+    if not thread:
+        raise HTTPException(404, "Thread tidak ditemukan")
+    return thread
+
 
 @router.get("/threads", response_model=list[ChatThreadListOut])
-def list_threads(
-    app_slug: str | None = None,
-    limit: int = 50,
-    db: Session = Depends(get_db),
-    current: User = Depends(get_current_user),
-):
-    """Ambil daftar thread chat milik user."""
-    q = db.query(ChatThread).filter(ChatThread.user_id == current.id)
-    if app_slug:
-        q = q.filter(ChatThread.app_slug == app_slug)
-    return q.order_by(ChatThread.updated_at.desc()).limit(limit).all()
+def list_threads(db: Session = Depends(get_db), current: User = Depends(get_current_user)):
+    return (db.query(ChatThread).filter(ChatThread.user_id == current.id)
+            .order_by(ChatThread.updated_at.desc()).limit(50).all())
 
 
 @router.get("/threads/{thread_id}", response_model=ChatThreadOut)
-def get_thread(
-    thread_id: str,
-    db: Session = Depends(get_db),
-    current: User = Depends(get_current_user),
-):
-    """Ambil detail thread beserta semua pesannya."""
-    t = db.query(ChatThread).filter(ChatThread.id == thread_id, ChatThread.user_id == current.id).first()
-    if not t:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Thread tidak ditemukan")
-    return t
+def get_thread(thread_id: str, db: Session = Depends(get_db),
+               current: User = Depends(get_current_user)):
+    return _own_thread(db, thread_id, current)
 
 
-@router.delete("/threads/{thread_id}")
-def delete_thread(
-    thread_id: str,
-    db: Session = Depends(get_db),
-    current: User = Depends(get_current_user),
-):
-    t = db.query(ChatThread).filter(ChatThread.id == thread_id, ChatThread.user_id == current.id).first()
-    if t:
-        db.delete(t)
-        db.commit()
-    return {"status": "ok"}
+@router.delete("/threads/{thread_id}", status_code=204)
+def delete_thread(thread_id: str, db: Session = Depends(get_db),
+                  current: User = Depends(get_current_user)):
+    db.delete(_own_thread(db, thread_id, current))
+    db.commit()
 
 
-@router.post("/ask")
-async def ask_chat_stream(
+def _sse(event: str, **data) -> str:
+    return f"data: {json.dumps({'event': event, **data})}\n\n"
+
+
+@router.post("/ask", dependencies=[Depends(rate_limit("chat", 20))])
+def ask(
     payload: ChatAskRequest,
     request: Request,
     db: Session = Depends(get_db),
     current: User = Depends(get_current_user),
+    llm: LLMProvider | None = Depends(get_llm),
 ):
-    """
-    Kirim pertanyaan dan kembalikan Server-Sent Events (SSE).
-    Mendukung streaming chunk token per token.
-    """
-    # 1. Pastikan atau buat Thread
-    thread_id = payload.thread_id
-    if not thread_id:
-        thread_id = str(uuid.uuid4())
-        title = payload.question[:50] + ("..." if len(payload.question) > 50 else "")
-        new_thread = ChatThread(
-            id=thread_id,
-            user_id=current.id,
-            app_slug=payload.app_slug,
-            title=title,
-            context_data=payload.context_data,
-        )
-        db.add(new_thread)
+    if payload.thread_id:
+        thread = _own_thread(db, payload.thread_id, current)
+        transcript = json.loads(thread.context_data or "{}").get("transcript_text", "")
+        thread.updated_at = utcnow()
     else:
-        # Validasi kepemilikan thread
-        t = db.query(ChatThread).filter(ChatThread.id == thread_id, ChatThread.user_id == current.id).first()
-        if not t:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "Thread tidak valid.")
-        # Update updated_at
-        t.updated_at = db.func.now()
+        transcript = (payload.transcript or "").strip()
+        if not transcript or len(transcript) > settings.MAX_TRANSCRIPT_CHARS:
+            raise HTTPException(422, "Transkrip kosong atau terlalu panjang")
+        thread = ChatThread(
+            id=str(uuid.uuid4()), user_id=current.id, app_slug=APP_SLUG,
+            title=payload.question[:50], context_data=json.dumps({"transcript_text": transcript}),
+        )
+        db.add(thread)
 
-    # 2. Simpan pesan User
-    user_msg = ChatMessage(thread_id=thread_id, role="user", content=payload.question)
-    db.add(user_msg)
+    history = [(m.role, m.content) for m in thread.messages if not m.is_error]
+    thread_id = thread.id
+    db.add(ChatMessage(thread_id=thread_id, role="user", content=payload.question))
     db.commit()
+    write_audit(db, "chat_ask", user=current, resource=APP_SLUG, request=request)
 
-    # 3. Generate fungsi async yang menghasilkan Event Stream (NDJSON / SSE)
-    async def event_generator() -> AsyncGenerator[str, None]:
-        # Kirim info thread di awal agar frontend bisa menyimpan ID thread (berguna jika baru buat)
-        yield f"data: {json.dumps({'event': 'metadata', 'thread_id': thread_id})}\n\n"
-
-        full_answer = ""
-        structured_data = None
-        is_error = False
-
+    async def events():
+        yield _sse("metadata", thread_id=thread_id)
+        answer, failed = "", False
         try:
-            # Pendelegasian berdasarkan APP
-            if payload.app_slug == "meetmind":
-                ctx = json.loads(payload.context_data or "{}")
-                transcript_text = ctx.get("transcript_text", "")
-
-                async for chunk in meetmind_service.ask_question_stream(transcript_text, payload.question, settings.GEMINI_API_KEY):
-                    full_answer += chunk
-                    yield f"data: {json.dumps({'event': 'token', 'text': chunk})}\n\n"
-
-            else:
-                raise ValueError("App tidak didukung untuk streaming.")
-
-        except Exception as e:
-            is_error = True
-            error_msg = str(e)
-            full_answer += f"\n\n❌ Error: {error_msg}"
-            yield f"data: {json.dumps({'event': 'error', 'text': error_msg})}\n\n"
+            async for chunk in chat_service.answer(llm, transcript, history, payload.question):
+                answer += chunk
+                yield _sse("token", text=chunk)
+        except LLMError as exc:
+            failed, answer = True, str(exc)
+            yield _sse("error", text=answer)
+        except Exception:
+            logger.exception("Stream chat gagal")
+            failed, answer = True, "Terjadi kesalahan. Coba lagi."
+            yield _sse("error", text=answer)
         finally:
-            # Di akhir stream, simpan pesan Assistant ke Database (harus membuat session baru krn stream berjalan diluar request context utama)
-            with get_db().__next__() as stream_db:
-                ast_msg = ChatMessage(
-                    thread_id=thread_id,
-                    role="assistant",
-                    content=full_answer,
-                    structured_data=json.dumps(structured_data) if structured_data else None,
-                    is_error=is_error
-                )
-                stream_db.add(ast_msg)
+            # Session request sudah ditutup saat stream berjalan.
+            with SessionLocal() as stream_db:
+                stream_db.add(ChatMessage(thread_id=thread_id, role="assistant",
+                                          content=answer, is_error=failed))
                 stream_db.commit()
+        yield _sse("done")
 
-            # Sinyal Selesai
-            yield f"data: {json.dumps({'event': 'done'})}\n\n"
-
-    write_audit(db, "chat_ask", user=current, resource=payload.app_slug, request=request)
-
-    return StreamingResponse(event_generator(), media_type="text/event-stream")
+    return StreamingResponse(events(), media_type="text/event-stream")

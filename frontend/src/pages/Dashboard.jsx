@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Icon from "../components/icons";
+import SpotlightCard from "../components/reactbits/SpotlightCard";
 import { CountUp, EmptyState, PageHeader, Skeleton } from "../components/ui";
 import { api } from "../lib/api";
 
@@ -23,12 +24,18 @@ export default function Dashboard() {
       </PageHeader>
       <div className="stagger grid gap-4 sm:grid-cols-3">
         {cards.map(([label, value]) => (
-          <div key={label} className="card card-link">
+          <SpotlightCard
+            key={label}
+            className="card-link border-0"
+            spotlightColor="#3b9eff"
+            intensity={0.22}
+            style={{ padding: "1.25rem", borderRadius: "1rem", "--spotlight-card-surface": "rgb(12 22 36 / .92)" }}
+          >
             <p className="text-sm text-slate-400">{label}</p>
             <p className="mt-2 font-display text-5xl font-bold tabular-nums text-white">
               {value === undefined ? <span className="skeleton h-12 w-16" /> : <CountUp value={value} />}
             </p>
-          </div>
+          </SpotlightCard>
         ))}
       </div>
       <section className="card !p-0">

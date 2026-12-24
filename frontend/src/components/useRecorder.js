@@ -1,0 +1,54 @@
+import { useEffect, useRef, useState } from "react";
+
+const TYPES = [["audio/webm", "webm"], ["audio/mp4", "m4a"], ["audio/ogg", "ogg"]];
+
+export default function useRecorder(onDone, onError) {
+  const [recording, setRecording] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+  const recorder = useRef(null);
+  const discard = useRef(false);
+
+  useEffect(() => {
+    if (!recording) return undefined;
+    const id = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(id);
+  }, [recording]);
+
+  // Matikan mikrofon bila pindah halaman saat merekam.
+  useEffect(() => {
+    discard.current = false;
+    return () => {
+      discard.current = true;
+      if (recorder.current?.state === "recording") recorder.current.stop();
+    };
+  }, []);
+
+  const start = async () => {
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const [mimeType, extension] = TYPES.find(([t]) => MediaRecorder.isTypeSupported(t));
+      const chunks = [];
+      recorder.current = new MediaRecorder(stream, { mimeType });
+      recorder.current.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+      recorder.current.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        if (!discard.current) onDone(new File(chunks, `rekaman.${extension}`, { type: mimeType }));
+      };
+      recorder.current.start();
+      setSeconds(0);
+      setRecording(true);
+    } catch {
+      stream?.getTracks().forEach((t) => t.stop());
+      onError("Mikrofon tidak bisa diakses. Cek izin browser.");
+    }
+  };
+
+  const stop = () => {
+    recorder.current?.stop();
+    setRecording(false);
+  };
+
+  const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  return { recording, time, start, stop };
+}

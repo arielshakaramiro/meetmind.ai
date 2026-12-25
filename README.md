@@ -12,11 +12,15 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
 
-[**Live demo**](https://meetmind-ai-ivory.vercel.app) · [**Watch the video**](docs/demo/meetmind-demo.mp4) · [Features](#features) · [Quick start](#quick-start) · [Deployment](#deployment)
+[**Live demo**](https://meetmind-ai-ivory.vercel.app) · [Features](#features) · [Quick start](#quick-start) · [Deployment](#deployment)
 
-[![Highlights from the MeetMind.AI demo video](docs/demo/preview.webp)](docs/demo/meetmind-demo.mp4)
+</div>
 
-<sub>Click the preview for the full 65-second video with sound. Recorded in demo mode, so the results shown are sample data.</sub>
+https://github.com/user-attachments/assets/2681c1b8-38f0-4b50-b31e-0d5b022e6469
+
+<div align="center">
+
+<sub>65-second demo with sound. Recorded in demo mode, so the results shown are sample data. <a href="docs/demo/meetmind-demo.mp4">Download in 1080p</a>.</sub>
 
 </div>
 

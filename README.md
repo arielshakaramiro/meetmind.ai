@@ -1,51 +1,56 @@
 <div align="center">
 
-<img src="frontend/public/favicon.svg" width="64" alt="">
+<img src="docs/header.svg" width="100%" alt="MeetMind.AI: from talk to tasks">
 
-# MeetMind.AI
+<p>
+  <a href="https://cdn.jsdelivr.net/gh/arielshakaramiro/meetmind.ai@24906feb69454802f03b170f96eb66e346706bb1/docs/demo/meetmind-demo.mp4"><img src="docs/button-demo.svg" height="48" alt="Watch the demo (1:05)"></a>&nbsp;&nbsp;
+  <a href="https://meetmind-ai-ivory.vercel.app"><img src="docs/button-live.svg" height="48" alt="Open the live app"></a>
+</p>
 
-**Turn a meeting transcript or recording into a summary, decisions, and action items.**
-
-[![CI](https://github.com/arielshakaramiro/meetmind.ai/actions/workflows/ci.yml/badge.svg)](https://github.com/arielshakaramiro/meetmind.ai/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
-![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
-
-[**Live demo**](https://meetmind-ai-ivory.vercel.app) · [Features](#features) · [Quick start](#quick-start) · [Deployment](#deployment)
+[![ci](https://github.com/arielshakaramiro/meetmind.ai/actions/workflows/ci.yml/badge.svg)](https://github.com/arielshakaramiro/meetmind.ai/actions/workflows/ci.yml)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0d1a30?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![React 18](https://img.shields.io/badge/React_18-0d1a30?logo=react&logoColor=white)](https://react.dev)
+[![Python 3.10+](https://img.shields.io/badge/Python_3.10%2B-0d1a30?logo=python&logoColor=white)](https://www.python.org)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0d1a30)](LICENSE)
 
 </div>
+
+<br>
 
 https://github.com/user-attachments/assets/2681c1b8-38f0-4b50-b31e-0d5b022e6469
 
-<div align="center">
+<p align="center"><sub>Press play, then unmute for sound. Recorded in demo mode, so the results shown are sample data.</sub></p>
 
-<sub>65-second demo with sound. Recorded in demo mode, so the results shown are sample data. <a href="docs/demo/meetmind-demo.mp4">Download in 1080p</a>.</sub>
+## What you can do
 
-</div>
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/screenshots/card-summary.jpg" alt="Summary tab of a meeting analysis">
+<h3>Get the gist</h3>
+A short summary, the topics, the decisions and the mood of the meeting.
+</td>
+<td width="50%" valign="top">
+<img src="docs/screenshots/card-actions.jpg" alt="Action items with owner and deadline">
+<h3>Know who does what</h3>
+Action items with owner, deadline and priority. Export to Slack, CSV, <code>.ics</code> or Google Calendar.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/screenshots/card-speakers.jpg" alt="Talk time per speaker">
+<h3>See who spoke</h3>
+Talk time per speaker, counted from the transcript text rather than guessed by the model.
+</td>
+<td width="50%" valign="top">
+<img src="docs/screenshots/card-history.jpg" alt="History of past analyses">
+<h3>Come back to it</h3>
+Every analysis is saved to your account and searchable by title.
+</td>
+</tr>
+</table>
 
-## Features
-
-- **Structured results**: summary, topics, decisions, meeting mood, and action items with owner, deadline, and priority
-- **Audio input**: record in the browser or upload a file, transcribed with speaker labels
-- **Talk time per speaker**, counted from the transcript text rather than guessed by the model
-- **Ask about the meeting** and get a streamed answer
-- **Export** action items to Slack, CSV, `.ics`, or Google Calendar
-- **English and Indonesian** interface and AI output, English by default
-- **Accounts**: per-user history, admin role, audit log, and rate limits
-- **Provider fallback**: Gemini, then Groq, then OpenRouter
-
-## Screenshots
-
-Taken in demo mode, so the results shown are sample data.
-
-![Sign-in screen](docs/screenshots/login.png)
-
-| Action items | Speakers |
-| :---: | :---: |
-| ![Action items](docs/screenshots/action-items.png) | ![Talk time per speaker](docs/screenshots/speakers.png) |
-
-![Dashboard](docs/screenshots/dashboard.png)
+Paste a transcript, record in the browser or upload audio. You can also ask questions about the meeting and get a streamed answer. The interface and the AI output work in English and Bahasa Indonesia. Accounts come with per-user history, an admin role, an audit log and rate limits.
 
 ## How it works
 
@@ -58,9 +63,20 @@ flowchart LR
     Q -. error .-> O[OpenRouter]
 ```
 
+## How results are checked
+
 Model output is validated against Pydantic schemas, with one retry. Long transcripts are split, analyzed in parts, and merged. If every provider fails, the user sees an error and nothing is saved.
 
-## Quick start
+Without an AI key the app runs in demo mode: results are fixed samples and the interface says so.
+
+## Built with
+
+FastAPI, Pydantic, SQLite or PostgreSQL, React, Vite and Tailwind CSS, with Gemini, Groq and OpenRouter as AI providers. Hosted on Vercel, or run it with Docker.
+
+## For developers
+
+<details>
+<summary><b>Run it</b></summary>
 
 Requirements: Python 3.10+ and Node.js 22.12+.
 
@@ -75,7 +91,10 @@ Open <http://localhost:5173> and sign in with `admin@example.com` / `admin123` (
 > [!NOTE]
 > Without an AI API key the app runs in **demo mode**: results are fixed samples and are labelled as such in the interface.
 
-## Configuration
+</details>
+
+<details>
+<summary><b>Settings</b></summary>
 
 Set these in `backend/.env` (see `backend/.env.example`).
 
@@ -96,7 +115,10 @@ Set these in `backend/.env` (see `backend/.env.example`).
 - Audio transcription uses Gemini or Groq only. Groq Whisper does not separate speakers, so talk-time statistics are empty.
 - `openrouter/free` picks a model at random, so quality can vary.
 
-## Deployment
+</details>
+
+<details>
+<summary><b>Deploy</b></summary>
 
 ### Docker
 
@@ -115,14 +137,20 @@ Open <http://localhost:8000>. Put it behind HTTPS for public access. Rate limits
 
 On Vercel, audio uploads are limited to 4 MB and rate limits apply per instance.
 
-## Tests
+</details>
+
+<details>
+<summary><b>Tests</b></summary>
 
 ```bash
 cd backend && pip install -r requirements-dev.txt && pytest
 cd frontend && npm ci && npm test && npm run build
 ```
 
-## AI evaluation
+</details>
+
+<details>
+<summary><b>AI evaluation</b></summary>
 
 `backend/eval/dataset.jsonl` holds 24 short **synthetic** Indonesian transcripts labelled with action items and decisions.
 
@@ -131,6 +159,21 @@ cd backend && python -m eval.run_eval   # needs at least one AI key
 ```
 
 It reports precision, recall, and F1. Matching is based on word overlap, so a distant paraphrase can count as wrong. No scores are published here because the evaluation has not been run.
+
+</details>
+
+<details>
+<summary><b>Project layout</b></summary>
+
+| Folder | Contents |
+| --- | --- |
+| `backend/app/` | API, AI providers, database models |
+| `backend/tests/` | API tests |
+| `backend/eval/` | synthetic evaluation set and runner |
+| `frontend/src/` | interface |
+| `docs/` | README images and the demo video |
+
+</details>
 
 ## License
 

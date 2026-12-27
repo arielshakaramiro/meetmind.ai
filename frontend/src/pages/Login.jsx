@@ -119,6 +119,10 @@ export default function Login({ mode = "login" }) {
             </StarBorder>
           </form>
 
+          <p className="mt-5 text-center">
+            <Link to="/demo" className="text-sm font-semibold text-brand-300 underline underline-offset-4 transition hover:text-brand-200">{tr("Try the demo without signing up", "Coba demo tanpa daftar")}</Link>
+          </p>
+
           {!isRegister && import.meta.env.DEV && (
             <p className="mt-6 text-center text-xs text-slate-500">{tr("Local demo", "Demo lokal")}: admin@example.com / admin123</p>
           )}

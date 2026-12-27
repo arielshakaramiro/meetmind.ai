@@ -52,6 +52,8 @@ Every analysis is saved to your account and searchable by title.
 
 Paste a transcript, record in the browser or upload audio. You can also ask questions about the meeting and get a streamed answer. The interface and the AI output work in English and Bahasa Indonesia. Accounts come with per-user history, an admin role, an audit log and rate limits.
 
+To look around without an account, open [`/demo`](https://meetmind-ai-ivory.vercel.app/demo): a sample meeting with a prepared result, computed in the browser with no AI call.
+
 ## How it works
 
 ```mermaid

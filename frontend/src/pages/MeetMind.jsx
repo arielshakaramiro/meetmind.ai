@@ -5,25 +5,8 @@ import ResultView from "../components/ResultView";
 import useRecorder from "../components/useRecorder";
 import { Alert, EmptyState, PageHeader } from "../components/ui";
 import { api } from "../lib/api";
+import { demoTranscript } from "../lib/demoResult";
 import { tr } from "../lib/i18n";
-
-const SAMPLE_EN = `Alex: Good morning everyone. Today we are kicking off project X.
-Sarah: Great, I have the timeline ready. We are targeting a launch at the end of this month.
-Alex: Sarah, can you handle the design mockup?
-Sarah: Sure, I will finish the design mockup before Friday.
-David: I will start on the backend setup. It should take about 3 days.
-Alex: So we decided to use React for the frontend and Node.js for the backend. David, please confirm the hosting provider today.
-David: Noted, I will email them today.
-Sarah: Agreed.`;
-
-const SAMPLE_ID = `Alex: Selamat pagi semua. Hari ini kita bahas kick-off project X.
-Sarah: Baik, saya sudah siapkan timeline. Target launch akhir bulan ini.
-Alex: Sarah, bisa handle design mockup?
-Sarah: Siap, saya selesaikan design mockup sebelum Jumat.
-David: Saya mulai setup backend. Estimasi selesai 3 hari.
-Alex: Keputusannya kita pakai React untuk frontend dan Node.js untuk backend. David, konfirmasi hosting provider hari ini ya.
-David: Noted, saya email hari ini.
-Sarah: Setuju.`;
 
 const today = () => new Date().toLocaleDateString("en-CA");
 
@@ -96,7 +79,7 @@ export default function MeetMind() {
         >
           <div className="flex items-center justify-between gap-2">
             <label htmlFor="transcript" className="text-sm font-semibold">{tr("Transcript", "Transkrip")}</label>
-            <button type="button" className="text-xs font-semibold text-brand-300 transition hover:text-brand-200" onClick={() => setTranscript(tr(SAMPLE_EN, SAMPLE_ID))}>{tr("Use sample", "Isi contoh")}</button>
+            <button type="button" className="text-xs font-semibold text-brand-300 transition hover:text-brand-200" onClick={() => setTranscript(demoTranscript())}>{tr("Use sample", "Isi contoh")}</button>
           </div>
           <div>
             <textarea id="transcript" className="input h-64 resize-y font-mono text-xs leading-relaxed" placeholder={tr("Paste a transcript, or drop an audio file here", "Tempel transkrip, atau seret file audio ke sini")} value={transcript} disabled={busy} onChange={(e) => setTranscript(e.target.value)} />
